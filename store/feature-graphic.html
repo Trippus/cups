@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <title>Feature graphic</title>
+  <!-- Google Play "feature graphic" (1024×500). Rendered to PNG by tools/store-shots.mjs. -->
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    html, body { width: 1024px; height: 500px; overflow: hidden; }
+    body { display: block; position: relative; }
+    .awning { height: 62px; }
+    .text { position: absolute; left: 64px; top: 126px; width: 500px; }
+    h1 { font-size: 84px; line-height: 1; text-align: left; }
+    .tag { margin-top: 18px; font-size: 30px; }
+    .pub { position: absolute; left: 64px; bottom: 42px; display: flex; align-items: center; gap: 12px; font: 700 23px/1 var(--serif); }
+    #board { position: absolute; left: 604px; top: 92px; width: 372px; transform: rotate(-4deg); }
+  </style>
+</head>
+<body>
+  <div class="awning"></div>
+  <div class="text"><h1 id="t">En kop<br>til hver</h1><p class="tag" id="tag">Find kopperne: én på hver dug</p></div>
+  <div id="board"></div>
+  <div class="pub"><img src="../assets/logo.svg" alt="" width="54">Trippus Games</div>
+  <script type="module">
+    import { makeTable } from '../js/cups.js';
+    import { clothsSvg } from '../js/cloth.js';
+    if (new URLSearchParams(location.search).get('lang') === 'en') {
+      document.getElementById('t').innerHTML = 'A Cup for<br>Everyone';
+      document.getElementById('tag').textContent = 'One on every tablecloth';
+    }
+    const page = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html');
+    document.body.append(document.importNode(page.querySelector('svg'), true));
+    const t = makeTable(4, 'easy'), b = document.getElementById('board');
+    b.style.gridTemplateColumns = b.style.gridTemplateRows = `repeat(${t.n}, minmax(0, 1fr))`;
+    b.innerHTML = t.cloth.map((_, c) => `<div class="cell">${t.cups.includes(c) ? '<svg class="cup"><use href="#cup"/></svg>' : ''}</div>`).join('') + clothsSvg(t.n, t.cloth);
+  </script>
+</body>
+</html>

@@ -1,0 +1,460 @@
+import { EMPTY, CROSS, CUP, SPILT, makeTable, clash, isSolved, hint } from './cups.js';
+import { CLOTHS, clothsSvg } from './cloth.js';
+import { Sound } from './audio.js';
+import { Music } from './music.js';
+import { Ads } from './ads.js';
+
+const $ = (id) => document.getElementById(id);
+const KEY = 'cups.v1';
+const LIVES = 3;
+const NAMES = { easy: 'Let', medium: 'Mellem', hard: 'Svær' };
+const LEVEL_IDS = Object.keys(NAMES);
+const CHINA = ['#f7ecd6', '#f6b5ae', '#f8df8b', '#a9dcb0', '#afcff5', '#f8c38d', '#d3bdee', '#9fe0dc'];
+
+const blank = () => ({ played: 0, won: 0, flawless: 0, best: null });
+const blankStats = () => ({ ...Object.fromEntries(LEVEL_IDS.map((l) => [l, blank()])), cups: 0, shelf: [], daily: { last: '', streak: 0, best: 0 } });
+const save = { game: null, stats: blankStats(), auto: true, sound: true, music: true, taught: 0 };
+try {
+  const old = JSON.parse(localStorage.getItem(KEY) || '{}');
+  // the prototype kept its few numbers directly in the save
+  if (old.won && !old.stats) {
+    old.stats = blankStats();
+    for (const l of LEVEL_IDS) Object.assign(old.stats[l], { played: old.won[l], won: old.won[l], best: old.best?.[l] ?? null });
+    old.stats.cups = LEVEL_IDS.reduce((sum, l) => sum + old.won[l], 0);
+    old.stats.shelf = old.shelf || [];
+    if (old.daily) old.stats.daily = { last: old.daily, streak: 1, best: 1 };
+  }
+  for (const key of Object.keys(save)) if (key in old) save[key] = old[key];
+} catch { /* start fresh */ }
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
+
+if (save.game && !save.game.lives) save.game = null; // from before a wrong tap cost a heart
+let game = save.game; // { table, marks, past, ms, daily, lives }
+let crossing = false; // a tap sets a cross instead of looking for a cup
+let shown = null;     // the hint on the board
+let since = 0;        // when the clock last started
+let busy = false;     // celebrating or laying a table
+let visited = false;  // a table has been played since the game was opened
+
+const cupSvg = (cls = 'cup', style = '') => `<svg class="${cls}" style="${style}" aria-hidden="true"><use href="#cup"/></svg>`;
+const crossSvg = (soft) => `<svg class="x${soft ? ' soft' : ''}" viewBox="0 0 100 100" aria-hidden="true"><path class="halo" d="M12 12L88 88M88 12L12 88"/><path class="ink" d="M12 12L88 88M88 12L12 88"/></svg>`;
+const plateSvg = '<svg class="plate" aria-hidden="true"><use href="#plate"/></svg><svg class="lost" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20C5 16 2 12 2 8a5 5 0 019-3l-2 4 3 3-2 4z"/><path d="M13 20c6-4 9-8 9-12a5 5 0 00-9-3l-1.500 4 3 3-2 4z"/></svg>';
+const dayName = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const today = () => dayName();
+const streak = () => ([today(), dayName(1)].includes(save.stats.daily.last) ? save.stats.daily.streak : 0);
+const clock = (ms) => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return m ? `${m} min. ${s % 60} sek.` : `${s} sek.`; };
+
+// ---------- the clock counts only while the table is in view ----------
+
+function tick() {
+  if (since && game) game.ms += Date.now() - since;
+  since = !$('game').hidden && !document.hidden && !busy ? Date.now() : 0;
+}
+addEventListener('visibilitychange', () => { tick(); store(); });
+addEventListener('pagehide', () => { tick(); store(); });
+
+// ---------- front page ----------
+
+function home() {
+  tick();
+  store();
+  $('game').hidden = true;
+  $('home').hidden = false;
+  since = 0;
+  $('resume').hidden = !game;
+  if (game) $('resume').textContent = `Fortsæt: ${game.daily ? 'dagens bord' : NAMES[game.table.level]}`;
+  const { stats } = save, done = stats.daily.last === today(), days = streak();
+  $('daily').textContent = done ? `Dagens bord er dækket ✓${days > 1 ? ` ${days} dage i træk` : ''}` : 'Dagens bord';
+  $('daily').disabled = done;
+  $('daily').hidden = !!game?.daily && !done;
+  $('shelf').innerHTML = stats.shelf.slice(-10).map((i) => cupSvg('', `--china:${CHINA[i]}`)).join('');
+  $('shelfText').textContent = stats.cups ? `${stats.cups} ${stats.cups === 1 ? 'kop' : 'kopper'} på hylden` : 'Hvert bord, du dækker, giver en kop til hylden';
+}
+
+function ask(title, text, yes, then, no = 'Nej, spil videre', otherwise = () => {}) {
+  $('askT').textContent = title;
+  $('askText').textContent = text;
+  $('askYes').textContent = yes;
+  $('askYes').onclick = () => { $('ask').close(); then(); };
+  $('askNo').textContent = no;
+  $('askNo').onclick = () => { $('ask').close(); otherwise(); };
+  $('ask').showModal();
+}
+
+$('ask').addEventListener('cancel', (e) => { e.preventDefault(); $('askNo').click(); });
+
+const fresh = (table, daily) => ({ table, marks: Array(table.n ** 2).fill(EMPTY), past: [], ms: 0, daily, lives: LIVES });
+
+function start(level, daily = false, number = 0) {
+  const go = async () => {
+    const d = new Date();
+    const seed = daily ? d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() : number || 1 + Math.floor(Math.random() * 1e6);
+    busy = true;
+    since = 0;
+    if (visited) await Ads.interstitial();
+    $('home').hidden = true;
+    $('game').hidden = false;
+    $('title').textContent = 'Lægger duge på …';
+    $('board').replaceChildren();
+    say('');
+    // let the words be drawn first: a hard table can take a moment on a phone
+    setTimeout(() => {
+      const table = makeTable(seed, level);
+      game = save.game = fresh(table, daily ? today() : '');
+      busy = false;
+      play();
+    }, 40);
+  };
+  if (game?.marks.some(Boolean)) ask('Et nyt bord?', 'Så rydder vi det bord, du er i gang med.', 'Ja, nyt bord', go);
+  else go();
+}
+
+function play() {
+  since = 0;
+  shown = null;
+  crossing = false;
+  visited = true;
+  if (!game.counted) save.stats[game.table.level].played++;
+  game.counted = true;
+  $('home').hidden = true;
+  $('game').hidden = false;
+  $('title').textContent = game.daily ? 'Dagens bord' : NAMES[game.table.level];
+  layBoard();
+  draw();
+  tick();
+  store();
+  say('Find kopperne: én på hver dug, i hver række og i hver kolonne.');
+  if (save.taught !== 2) rules();
+}
+
+// ---------- the board ----------
+
+function layBoard() {
+  const { n, cloth } = game.table, board = $('board');
+  board.className = '';
+  board.style.gridTemplateColumns = board.style.gridTemplateRows = `repeat(${n}, minmax(0, 1fr))`;
+  board.innerHTML = cloth.map((_, c) => `<button type="button" class="cell" data-c="${c}"></button>`).join('') + clothsSvg(n, cloth);
+}
+
+const cupsOnBoard = () => game.marks.flatMap((m, c) => (m === CUP ? [c] : []));
+const blockers = (c) => cupsOnBoard().filter((x) => clash(game.table, x, c));
+
+function draw() {
+  const { table, marks } = game, { n, cloth } = table;
+  const from = new Set(shown?.from.flatMap((u) => u.cells)), goal = new Set(shown && [...(shown.cross || shown.clear || [shown.place])]);
+  $('board').classList.toggle('dim', !!shown);
+  marks.forEach((m, c) => {
+    const el = $('board').children[c], blocked = blockers(c).length > 0;
+    const look = m === CUP ? 'cup' : m === SPILT ? 'spilt' : m === CROSS ? 'cross' : save.auto && blocked ? 'soft' : '';
+    if (el.dataset.look !== look) {
+      el.dataset.look = look;
+      el.innerHTML = look === 'cup' ? `${cupSvg()}<svg class="steam" aria-hidden="true"><use href="#steam"/></svg>` : look === 'spilt' ? plateSvg : look ? crossSvg(look === 'soft') : '';
+    }
+    el.classList.toggle('from', from.has(c));
+    el.classList.toggle('goal', goal.has(c));
+    el.setAttribute('aria-label', `Række ${Math.floor(c / n) + 1}, kolonne ${(c % n) + 1}, den ${CLOTHS[cloth[c]].name} dug: ${{ cup: 'kop', cross: 'kryds', spilt: 'ingen kop her', soft: 'ingen plads' }[look] || 'ukendt'}`);
+  });
+  $('undo').disabled = !game.past.length;
+  $('mark').setAttribute('aria-pressed', crossing);
+  $('hearts').innerHTML = Array.from({ length: LIVES }, (_, i) => `<svg class="${i < game.lives ? '' : 'gone'}" viewBox="0 0 24 24"><path d="M12 21C5 16 2 12 2 8a5 5 0 0110-2 5 5 0 0110 2c0 4-3 8-10 13z"/></svg>`).join('');
+  $('hearts').setAttribute('aria-label', `${game.lives} hjerter tilbage`);
+}
+
+function say(text, button, action) {
+  $('sayText').textContent = text;
+  $('sayDo').hidden = !button;
+  $('sayDo').textContent = button || '';
+  $('sayDo').onclick = action || null;
+}
+
+function dropHint() {
+  if (!shown) return;
+  shown = null;
+  say('');
+}
+
+const remember = () => game.past.push(game.marks.join(''));
+
+function shake(cells) {
+  for (const c of cells) {
+    const el = $('board').children[c];
+    el.classList.remove('no');
+    void el.offsetWidth;
+    el.classList.add('no');
+  }
+}
+
+function changed() {
+  dropHint();
+  draw();
+  store();
+  if (isSolved(game.table, game.marks)) win();
+}
+
+// A tap looks for a cup. An empty cell costs a heart, so a cross protects its cell: tapping it
+// only takes the cross away. Where a found cup already rules a cell out, nothing is lost.
+function tap(c) {
+  const { marks, table } = game, blocking = blockers(c);
+  if (marks[c] === CUP || marks[c] === SPILT) return;
+  if (save.auto && blocking.length && marks[c] === EMPTY) {
+    dropHint();
+    draw();
+    Sound.play('no');
+    shake(blocking);
+    return;
+  }
+  if (crossing || marks[c] === CROSS) {
+    remember();
+    marks[c] = marks[c] === CROSS ? EMPTY : CROSS;
+    Sound.play(marks[c] === CROSS ? 'cross' : 'lift');
+    changed();
+  } else if (table.cups.includes(c)) {
+    marks[c] = CUP;
+    Sound.play('cup');
+    changed();
+  } else {
+    marks[c] = SPILT;
+    game.lives--;
+    Sound.play('no');
+    changed();
+    shake([c]);
+    if (game.lives) say(`Her stod ingen kop. Du har ${game.lives === 1 ? 'ét hjerte' : `${game.lives} hjerter`} tilbage.`);
+    else lose();
+  }
+}
+
+// The same table again with full hearts, now or later from the front page.
+function lose() {
+  busy = true;
+  since = 0;
+  game = save.game = fresh(game.table, game.daily);
+  store();
+  say('');
+  setTimeout(() => {
+    busy = false;
+    ask('Kaffen er løbet ud', 'Der er ikke flere hjerter. Bordet står klar, hvis du vil prøve igen.', 'Prøv bordet igen', play, 'Til forsiden', home);
+  }, 900);
+}
+
+// A stroke draws crosses, or rubs them out if it began on one.
+let stroke = null;
+const cellAt = (e) => {
+  const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#board .cell');
+  return c ? Number(c.dataset.c) : null;
+};
+$('board').addEventListener('pointerdown', (e) => {
+  Sound.unlock();
+  const c = cellAt(e);
+  if (busy || c === null || stroke || e.button) return;
+  stroke = { id: e.pointerId, first: c, last: c, moved: false };
+  $('board').setPointerCapture(e.pointerId);
+});
+$('board').addEventListener('pointermove', (e) => {
+  if (stroke?.id !== e.pointerId) return;
+  const c = cellAt(e);
+  if (c === null || c === stroke.last) return;
+  const paint = (x) => {
+    if (game.marks[x] !== (stroke.to === CROSS ? EMPTY : CROSS) || (stroke.to === CROSS && save.auto && blockers(x).length)) return;
+    if (!stroke.kept) { remember(); stroke.kept = true; }
+    game.marks[x] = stroke.to;
+    Sound.play(stroke.to === CROSS ? 'cross' : 'lift');
+  };
+  if (!stroke.moved) {
+    stroke.moved = true;
+    stroke.to = game.marks[stroke.first] === CROSS ? EMPTY : CROSS;
+    paint(stroke.first);
+  }
+  stroke.last = c;
+  paint(c);
+  dropHint();
+  draw();
+});
+$('board').addEventListener('pointerup', (e) => {
+  if (stroke?.id !== e.pointerId) return;
+  const s = stroke;
+  stroke = null;
+  if (s.moved) store();
+  else tap(s.first);
+});
+$('board').addEventListener('pointercancel', () => { stroke = null; });
+$('board').addEventListener('click', (e) => {
+  const c = e.target.closest('.cell');
+  if (c && !e.detail && !busy) tap(Number(c.dataset.c)); // from the keyboard
+});
+$('board').addEventListener('keydown', (e) => {
+  const c = Number(document.activeElement.dataset.c), n = game.table.n;
+  const to = { ArrowLeft: c % n ? c - 1 : c, ArrowRight: c % n < n - 1 ? c + 1 : c, ArrowUp: c - n, ArrowDown: c + n }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  if (to >= 0 && to < n * n) $('board').children[to].focus();
+});
+
+// ---------- hints ----------
+
+const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} og ${a.at(-1)}`);
+const big = (s) => s[0].toUpperCase() + s.slice(1);
+const nameOf = (u) => (u.kind === 'cloth' ? `den ${CLOTHS[u.i].name} dug` : `${u.kind === 'row' ? 'række' : 'kolonne'} ${u.i + 1}`);
+function group(us) {
+  if (us.length === 1) return nameOf(us[0]);
+  if (us[0].kind === 'cloth') return `den ${list(us.map((u) => CLOTHS[u.i].name))} dug`;
+  return `${us[0].kind === 'row' ? 'række' : 'kolonne'} ${list(us.map((u) => u.i + 1))}`;
+}
+const at = (us) => `${us[0].kind === 'cloth' ? 'på' : 'i'} ${group(us)}`;
+
+function explain(h) {
+  if (h.kind === 'wrongCup') return h.clear.length > 1 ? 'Disse kopper står ikke rigtigt.' : 'Denne kop står ikke rigtigt.';
+  if (h.kind === 'wrongCross') return h.clear.length > 1 ? 'Her har du krydset steder af, hvor der skal stå en kop.' : 'Her har du et kryds, hvor der skal stå en kop.';
+  if (h.kind === 'single') return `Der er kun ét sted tilbage ${at(h.from)}. Dér står koppen.`;
+  if (h.kind === 'touch') return `Stod der en kop her, var der ikke plads til en ${at(h.from)}.`;
+  const rest = `Så kan der ikke stå en kop på ${h.cross.length > 1 ? 'de markerede felter' : 'det markerede felt'}.`;
+  if (h.from.length === 1) return `Koppen ${at(h.from)} skal stå ${at(h.to)}. ${rest}`;
+  return `${big(group(h.from))} bruger alle kopperne ${at(h.to)}. ${rest}`;
+}
+
+function tip() {
+  if (busy) return;
+  Sound.unlock();
+  const h = hint(game.table, game.marks);
+  if (!h) return;
+  shown = h;
+  draw();
+  const act = h.place !== undefined ? 'Find koppen' : h.clear ? 'Fjern' : h.cross.length > 1 ? 'Sæt kryds' : 'Sæt krydset';
+  say(explain(h), act, () => {
+    if (h.place === undefined) remember();
+    if (h.place !== undefined) game.marks[h.place] = CUP;
+    else for (const c of h.cross || h.clear) game.marks[c] = h.clear ? EMPTY : CROSS;
+    Sound.play(h.place !== undefined ? 'cup' : h.clear ? 'lift' : 'cross');
+    changed();
+  });
+}
+
+// ---------- the table is laid ----------
+
+function win() {
+  tick();
+  busy = true;
+  since = 0;
+  const { table, ms, daily, lives } = game, { level } = table, { stats } = save, mine = stats[level], flawless = lives === LIVES;
+  const china = Math.floor(Math.random() * CHINA.length), before = mine.best;
+  mine.won++;
+  if (flawless) mine.flawless++;
+  mine.best = Math.min(before ?? Infinity, ms);
+  stats.cups++;
+  stats.shelf = [...stats.shelf, china].slice(-10);
+  if (daily && stats.daily.last !== daily) {
+    const d = stats.daily;
+    d.streak = d.last === dayName(1) ? d.streak + 1 : 1;
+    d.best = Math.max(d.best, d.streak);
+    d.last = daily;
+  }
+  save.game = game = null;
+  store();
+  say('');
+  const board = $('board');
+  table.cups.forEach((c, i) => board.children[c].style.setProperty('--d', `${i * 0.13}s`));
+  board.classList.add('party');
+  Sound.play('won');
+  $('undo').disabled = true;
+  setTimeout(() => {
+    busy = false;
+    $('won').querySelector('.cup').style.setProperty('--china', CHINA[china]);
+    const days = daily ? streak() : 0;
+    $('wonText').textContent = [`Bordet tog ${clock(ms)}`, before && ms < before && 'Det er din hurtigste tid.', flawless && 'Du mistede ikke et eneste hjerte.', days > 1 && `Du har dækket dagens bord ${days} dage i træk.`, 'Du får en ny kop til hylden.'].filter(Boolean).join(' ');
+    $('again').onclick = () => { $('won').close(); start(level); };
+    $('won').showModal();
+    Ads.showBanner();
+  }, 2400);
+}
+$('won').addEventListener('cancel', (e) => { e.preventDefault(); $('toHome').click(); });
+$('won').addEventListener('close', () => Ads.hideBanner());
+
+// ---------- rules ----------
+
+const EXAMPLES = [
+  ['Én kop i hver række og kolonne', [6, 6, 6, 6, 6, 6, 6, 6, 6], [4], [1, 3, 5, 7]],
+  ['Én kop på hver dug', [1, 1, 3, 1, 1, 3, 3, 3, 3], [0], [1, 3, 4]],
+  ['Kopper må ikke røre hinanden, heller ikke på skrå', [2, 2, 2, 2, 2, 2, 2, 2, 2], [4], [0, 1, 2, 3, 5, 6, 7, 8]],
+];
+$('examples').innerHTML = EXAMPLES.map(([text, cloth, cups, crosses]) => `<div><div class="mini">${cloth.map((_, c) =>
+  `<div class="cell">${cups.includes(c) ? cupSvg() : crosses.includes(c) ? crossSvg() : ''}</div>`).join('')}${clothsSvg(3, cloth)}</div>${text}</div>`).join('');
+function rules() {
+  $('rules').showModal();
+  $('rules').scrollTop = 0;
+}
+$('rules').addEventListener('close', () => { save.taught = 2; store(); });
+
+// ---------- menu ----------
+
+function menu() {
+  const { stats } = save;
+  $('stats').innerHTML = '<tr><th scope="col">Niveau</th><th scope="col">Spillet</th><th scope="col">Dækket</th><th scope="col">Uden fejl</th><th scope="col">Bedste tid</th></tr>'
+    + LEVEL_IDS.map((l) => { const s = stats[l], b = Math.round(s.best / 1000); return `<tr><th scope="row">${NAMES[l]}</th><td>${s.played}</td><td>${s.won}</td><td>${s.flawless}</td><td>${s.best === null ? '–' : `${Math.floor(b / 60)}:${String(b % 60).padStart(2, '0')}`}</td></tr>`; }).join('');
+  $('days').textContent = `Dagens bord: ${streak()} i træk, bedst ${stats.daily.best}`;
+  $('number').textContent = game ? `Bord nr. ${game.table.seed}, ${NAMES[game.table.level].toLowerCase()}` : '';
+  for (const key of ['auto', 'sound', 'music']) $(key).checked = save[key];
+  if (!$('menu').open) {
+    tick();
+    since = 0;
+    $('menu').showModal();
+    $('menu').scrollTop = 0;
+  }
+}
+$('menu').addEventListener('close', () => { if (game) tick(); });
+for (const key of ['auto', 'sound', 'music']) $(key).onchange = () => {
+  save[key] = $(key).checked;
+  store();
+  Sound.on = save.sound;
+  Music.enabled = save.music;
+  if (key === 'sound') Sound.play('cup');
+  if (key === 'music') save.music ? Music.play() : Music.pause();
+  if (key === 'auto' && game && !$('game').hidden) draw();
+};
+$('reset').onclick = () => {
+  $('menu').close();
+  ask('Nulstil statistik?', 'Tallene og kopperne på hylden forsvinder. Bordet, du er i gang med, bliver stående.', 'Ja, nulstil', () => {
+    save.stats = blankStats();
+    store();
+    if (!$('home').hidden) home();
+    menu();
+  }, 'Nej, behold');
+};
+
+// ---------- buttons ----------
+
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+for (const b of document.querySelectorAll('[data-level]')) b.onclick = () => start(b.dataset.level);
+$('daily').onclick = () => (game?.daily === today() ? play() : start('medium', true));
+$('resume').onclick = play;
+$('how').onclick = rules;
+$('howMenu').onclick = () => { $('menu').close(); rules(); };
+$('menuHome').onclick = $('menuGame').onclick = () => { if (!busy) menu(); };
+$('back').onclick = () => { if (!busy) home(); };
+$('toHome').onclick = () => { $('won').close(); home(); };
+$('tip').onclick = tip;
+$('undo').onclick = () => {
+  if (busy || !game.past.length) return;
+  // only crosses can be undone: a cell that has been looked at stays known
+  const now = game.marks.join('');
+  while (game.past.length && game.marks.join('') === now) {
+    const old = game.past.pop();
+    game.marks = game.marks.map((m, c) => (m === CUP || m === SPILT ? m : Number(old[c]) === CROSS ? CROSS : EMPTY));
+  }
+  Sound.play('lift');
+  changed();
+};
+$('mark').onclick = () => { if (busy) return; crossing = !crossing; if (game) draw(); };
+
+// Sound may only start from a tap, and the music rests while the game is out of sight.
+document.addEventListener('pointerdown', () => { Sound.unlock(); Music.play(); }, { capture: true });
+document.addEventListener('visibilitychange', () => (document.hidden ? Music.pause() : Music.play()));
+Music.enabled = save.music;
+Sound.on = save.sound;
+home();
+// ?bord=123&niveau=hard lays a given table, for bug reports
+const asked = new URLSearchParams(location.search);
+if (Number(asked.get('bord')) && NAMES[asked.get('niveau')]) start(asked.get('niveau'), false, Number(asked.get('bord')));
+
+try {
+  if (!/^(localhost|127\.|\[::1\])/.test(location.hostname)) navigator.serviceWorker?.register('sw.js').catch(() => {});
+} catch { /* no offline copy where service workers are not allowed */ }
+window.__cups = { get state() { return save; }, tap, Music, Sound };

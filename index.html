@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <title>En kop til hver</title>
+  <meta name="claude:search" content="A calm logic puzzle in Danish: find the hidden coffee cups, one in every row, column and tablecloth, with no two touching. Tapping an empty square costs one of three hearts. Three levels, a table of the day, undo and hints that explain the reasoning. Petrol-blue café with a striped awning. In the family of Queens, Star Battle and one-per-region cat puzzles.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d5266">
+  <meta name="description" content="Find kopperne: én på hver dug. Et roligt logikspil i tre sværhedsgrader med tip og dagens bord.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="En kop til hver">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="cup" viewBox="0 0 100 100">
+      <ellipse cx="48" cy="86" rx="37" ry="8" fill="#f7ecd6" stroke="#123d30" stroke-width="4"/>
+      <path d="M75 50c22-5 22 26-3 25" fill="none" stroke="#123d30" stroke-width="13" stroke-linecap="round"/>
+      <path d="M75 50c22-5 22 26-3 25" fill="none" stroke="var(--china,#f7ecd6)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M18 42c0 27 12 44 30 44s30-17 30-44z" fill="var(--china,#f7ecd6)" stroke="#123d30" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M69 48c0 17-6 29-15 35 13-3 21-17 22-36z" fill="#123d30" opacity=".13"/>
+      <ellipse cx="48" cy="42" rx="30" ry="8.5" fill="#f7ecd6" stroke="#123d30" stroke-width="4"/>
+      <ellipse cx="48" cy="42.500" rx="23" ry="5" fill="#3a2316"/>
+      <path d="M33 62q4-5 8 0M55 62q4-5 8 0M41 68q7 7 14 0" fill="none" stroke="#123d30" stroke-width="3.500" stroke-linecap="round"/>
+      <circle cx="31" cy="69" r="3.600" fill="#f2a0a0"/><circle cx="65" cy="69" r="3.600" fill="#f2a0a0"/>
+    </symbol>
+    <symbol id="steam" viewBox="0 0 60 60">
+      <path id="heart" d="M31 57c3-6-3-8-1-15C16 32 8 25 8 16 8 9 13 5 19 5c5 0 9 3 11 8 2-5 6-8 11-8 6 0 11 4 11 11 0 9-8 16-22 26" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="plate" viewBox="0 0 100 100">
+      <circle cx="50" cy="53" r="38" fill="#123d30" opacity=".25"/>
+      <circle cx="50" cy="50" r="38" fill="#fffaf0" stroke="#123d30" stroke-width="4"/>
+      <circle cx="50" cy="50" r="25" fill="none" stroke="#d9cdb6" stroke-width="3"/>
+      <path d="M38 38l24 24M62 38L38 62" stroke="#d8433f" stroke-width="9" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
+  <div class="awning" aria-hidden="true"></div>
+
+  <main id="home">
+    <h1>En kop til hver</h1>
+    <div class="hero" aria-hidden="true"><svg class="steam"><use href="#steam"/></svg><svg class="cup"><use href="#cup"/></svg></div>
+    <button id="resume" class="primary" type="button" hidden></button>
+    <button id="daily" class="plain" type="button"></button>
+    <div class="levels" role="group" aria-label="Nyt bord">
+      <button type="button" data-level="easy"><b>Let</b><span>6 kopper</span></button>
+      <button type="button" data-level="medium"><b>Mellem</b><span>8 kopper</span></button>
+      <button type="button" data-level="hard"><b>Svær</b><span>9 kopper</span></button>
+    </div>
+    <div class="links"><button id="how" class="link" type="button">Sådan spiller du</button><button id="menuHome" class="link" type="button">Menu</button></div>
+    <div class="shelf"><div id="shelf" aria-hidden="true"></div><p id="shelfText"></p></div>
+    <p class="brand"><img src="assets/logo.svg" alt="" width="30" height="30"> et spil fra <b>Trippus Games</b></p>
+  </main>
+
+  <main id="game" hidden>
+    <header>
+      <button id="back" type="button" aria-label="Til forsiden"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="top"><h2 id="title"></h2><div id="hearts" role="img"></div></div>
+      <button id="menuGame" type="button" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </header>
+    <div class="table"><div id="board" role="group" aria-label="Bordet"></div></div>
+    <div id="say" aria-live="polite"><p id="sayText"></p><button id="sayDo" type="button" hidden></button></div>
+    <nav>
+      <button id="undo" type="button"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg>Fortryd</button>
+      <button id="mark" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Kryds</button>
+      <button id="tip" type="button"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.500 15a6.500 6.500 0 117 0z"/></svg>Tip</button>
+    </nav>
+  </main>
+
+  <dialog id="rules" aria-labelledby="rulesT">
+    <h2 id="rulesT">Sådan spiller du</h2>
+    <p>Der gemmer sig én kop kaffe på hver dug. Find dem alle.</p>
+    <div class="examples" id="examples"></div>
+    <p><b>Tryk</b> på et felt, når du ved, at der står en kop. Er feltet tomt, mister du et af dine tre hjerter.</p>
+    <p><b>Stryg</b> hen over felter for at krydse dem af, eller slå <b>Kryds</b> til og tryk.</p>
+    <p>Du behøver aldrig at gætte. Går du i stå, forklarer <b>Tip</b> det næste skridt.</p>
+    <button class="primary" type="button" data-close>Så er der kaffe</button>
+  </dialog>
+
+  <dialog id="menu" aria-labelledby="menuT">
+    <h2 id="menuT">Menu</h2>
+    <label class="switch"><span>Autokryds<small>Kryds felter af, når en fundet kop udelukker dem</small></span><input id="auto" type="checkbox"></label>
+    <label class="switch"><span>Lyd</span><input id="sound" type="checkbox"></label>
+    <label class="switch"><span>Musik</span><input id="music" type="checkbox"></label>
+    <h3>Statistik</h3>
+    <table id="stats"></table>
+    <p id="days"></p>
+    <div class="links"><button id="howMenu" class="link" type="button">Sådan spiller du</button><button id="reset" class="link" type="button">Nulstil statistik</button></div>
+    <button class="primary" type="button" data-close>Luk</button>
+    <p class="small"><span id="number"></span> <a href="privacy.html">Privatlivspolitik</a></p>
+  </dialog>
+
+  <dialog id="won" aria-labelledby="wonT">
+    <div class="hero" aria-hidden="true"><svg class="steam"><use href="#steam"/></svg><svg class="cup"><use href="#cup"/></svg></div>
+    <h2 id="wonT">Der er kaffe til alle!</h2>
+    <p id="wonText"></p>
+    <button id="again" class="primary" type="button">Dæk et nyt bord</button>
+    <button id="toHome" class="link" type="button">Til forsiden</button>
+  </dialog>
+
+  <dialog id="ask" aria-labelledby="askT">
+    <h2 id="askT"></h2>
+    <p id="askText"></p>
+    <button id="askYes" class="primary" type="button"></button>
+    <button class="link" type="button" id="askNo"></button>
+  </dialog>
+
+  <!-- Placeholder for a full-screen ad between games (AdMob interstitial later) -->
+  <div id="adInterstitial" class="ad-layer" role="dialog" aria-label="Reklame">
+    <div class="ad-top">
+      <span class="ad-tag">Reklame</span>
+      <button type="button" class="ad-close" aria-label="Luk reklamen" disabled><span class="ad-count">5</span></button>
+    </div>
+    <div class="ad-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 15 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg>
+      <b>Reklameplads</b>
+      <span>Her vises en fuldskærmsreklame (AdMob) mellem to spil – højst én hvert 3. minut.</span>
+    </div>
+  </div>
+
+  <!-- Placeholder for a bottom banner while the victory screen shows (AdMob banner later) -->
+  <div id="adBanner" class="ad-banner" aria-label="Reklame">
+    <span class="ad-tag">Reklame</span>
+    <span>Bannerreklame (AdMob)</span>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

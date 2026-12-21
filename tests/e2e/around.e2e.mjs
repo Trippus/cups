@@ -1,0 +1,102 @@
+// Around the table: front page, menu, saving, the daily table and music.
+import { test, before, after, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { startGame, DOM, TAUGHT, sleep } from './harness.mjs';
+
+let g;
+before(async () => (g = await startGame()));
+after(async () => g?.stop());
+afterEach(() => assert.deepEqual(g.page.errors, [], 'no errors in the browser console'));
+
+const run = (js) => g.page.eval(DOM + js);
+
+const start = async (level) => { await run(`$('[data-level=${level}]').click(); await wait(100); for (let i = 0; i < 100 && !game(); i++) await wait(50); await wait(100);`); };
+const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+
+test('the front page opens, and the first table shows the rules', async () => {
+  await g.fresh();
+  assert.equal(await run("return !$('#home').hidden && $('#resume').hidden"), true);
+  await start('easy');
+  assert.equal(await run("return $('#rules').open"), true);
+  await run("$('#rules [data-close]').click(); await wait(100); $('#back').click();");
+  await start('easy');
+  assert.equal(await run("return $('#rules').open"), false, 'only once');
+});
+
+for (const [level, n] of [['easy', 6], ['medium', 8], ['hard', 9]]) test(`${level} lays a table of ${n} by ${n}`, async () => {
+  await g.fresh(TAUGHT);
+  await start(level);
+  assert.deepEqual(await run("return [game().table.level, document.querySelectorAll('#board .cell').length]"), [level, n * n]);
+});
+
+test('a table is there again after closing the game', async () => {
+  await g.fresh(TAUGHT);
+  await start('medium');
+  await run("A.tap(game().table.cups[0])");
+  const before = await run('return JSON.stringify([game().table, game().marks, game().lives])');
+  await g.reload();
+  assert.match(await run("return $('#resume').textContent"), /Fortsæt: Mellem/);
+  await run("$('#resume').click()");
+  assert.equal(await run('return JSON.stringify([game().table, game().marks, game().lives])'), before);
+});
+
+test('a new table asks before clearing the one in play', async () => {
+  await g.fresh(TAUGHT);
+  await start('easy');
+  const seed = await run("A.tap(game().table.cups[0]); $('#back').click(); $('[data-level=easy]').click(); return game().table.seed");
+  assert.equal(await run("return $('#ask').open"), true);
+  await run("$('#askNo').click()");
+  assert.equal(await run('return game().table.seed'), seed);
+  await run("$('[data-level=hard]').click(); $('#askYes').click(); await wait(100); for (let i = 0; i < 100 && game().table.level !== 'hard'; i++) await wait(50);");
+  assert.equal(await run('return game().table.level'), 'hard');
+});
+
+test('the daily table comes from the date, is marked done and keeps the streak', async () => {
+  const blank = { played: 0, won: 0, flawless: 0, best: null };
+  await g.fresh({ ...TAUGHT, stats: { easy: blank, medium: blank, hard: blank, cups: 0, shelf: [], daily: { last: day(1), streak: 4, best: 4 } } });
+  await run("$('#daily').click(); for (let i = 0; i < 100 && !game(); i++) await wait(50);");
+  const d = new Date();
+  assert.equal(await run('return game().table.seed'), d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
+  await run("for (const c of [...game().table.cups]) A.tap(c); await wait(2700); $('#toHome').click();");
+  assert.deepEqual(await run('return A.state.stats.daily'), { last: day(), streak: 5, best: 5 });
+  assert.match(await run("return $('#daily').textContent"), /dækket ✓ 5 dage/);
+  assert.equal(await run("return $('#daily').disabled"), true);
+});
+
+test('settings are remembered, and Autokryds changes the table at once', async () => {
+  await g.fresh(TAUGHT);
+  await start('easy');
+  await run("A.tap(game().table.cups[0])");
+  assert.ok(await run("return document.querySelectorAll('.x.soft').length") > 0);
+  await run("$('#menuGame').click(); for (const id of ['auto', 'sound', 'music']) $('#' + id).click(); $('#menu [data-close]').click();");
+  assert.equal(await run("return document.querySelectorAll('.x.soft').length"), 0);
+  await g.reload();
+  assert.deepEqual(await run('return [A.state.auto, A.state.sound, A.state.music, A.Sound.on, A.Music.enabled]'), [false, false, false, false, false]);
+});
+
+test('the music starts after a tap and stops from the menu', async () => {
+  await g.fresh(TAUGHT);
+  assert.equal(await run('return A.Music.playing'), false);
+  await g.mouse('mousePressed', { x: 5, y: 300 });
+  await g.mouse('mouseReleased', { x: 5, y: 300 });
+  await sleep(300);
+  assert.equal(await run('return A.Music.playing'), true);
+  await run("$('#menuHome').click(); $('#music').click();");
+  assert.equal(await run('return A.Music.playing'), false);
+});
+
+test('statistics can be reset, after asking, and the table in play stays', async () => {
+  const s = { played: 3, won: 2, flawless: 1, best: 61000 };
+  await g.fresh({ ...TAUGHT, stats: { easy: s, medium: s, hard: s, cups: 6, shelf: [1, 2], daily: { last: '', streak: 0, best: 3 } } });
+  await start('easy');
+  await run("$('#menuGame').click()");
+  assert.match(await run("return $('#stats').textContent"), /1:01/);
+  await run("$('#reset').click(); await wait(50); $('#askYes').click();");
+  assert.deepEqual(await run('return [A.state.stats.cups, A.state.stats.easy.won, !!game()]'), [0, 0, true]);
+});
+
+test('what was saved by the prototype is carried over', async () => {
+  await g.fresh({ taught: 2, won: { easy: 2, medium: 1, hard: 0 }, best: { easy: 50000 }, shelf: [1, 2, 3], daily: day(), auto: true, sound: true, game: null });
+  assert.deepEqual(await run('return [A.state.stats.cups, A.state.stats.easy.best, A.state.stats.daily.streak]'), [3, 50000, 1]);
+  assert.match(await run("return $('#shelfText').textContent"), /^3 kopper/);
+});
