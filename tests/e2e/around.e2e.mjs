@@ -74,6 +74,19 @@ test('settings are remembered, and Autokryds changes the table at once', async (
   assert.deepEqual(await run('return [A.state.auto, A.state.sound, A.state.music, A.Sound.on, A.Music.enabled]'), [false, false, false, false, false]);
 });
 
+test('patterned cloths are a choice, and keep what is on the table', async () => {
+  await g.fresh(TAUGHT);
+  await start('easy');
+  const dots = "return $('#board .cloths defs').innerHTML.length";
+  await run("A.tap(game().table.cups[0])");
+  const plain = await run(dots);
+  await run("$('#menuGame').click(); $('#weave').click(); $('#menu [data-close]').click();");
+  assert.notEqual(await run(dots), plain);
+  assert.equal(await run("return document.querySelectorAll('#board .cup').length"), 1);
+  await g.reload();
+  assert.equal(await run('return A.state.weave'), true);
+});
+
 test('the music starts after a tap and stops from the menu', async () => {
   await g.fresh(TAUGHT);
   assert.equal(await run('return A.Music.playing'), false);

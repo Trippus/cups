@@ -14,7 +14,7 @@ Det, de automatiske tests ikke kan mærke. Tag 10 minutter på en rigtig telefon
 ## Skærm
 - [ ] Hele bordet og de tre knapper er synlige på en lille telefon (iPhone SE-størrelse)
 - [ ] Vandret: bordet til venstre, knapper til højre
-- [ ] Kryds er tydelige på alle ni duge, også de små automatiske
+- [ ] Kryds er tydelige på alle ni duge, med og uden "Mønstrede duge", også de små automatiske
 - [ ] Notch og hjem-bjælke dækker ikke noget
 
 ## App

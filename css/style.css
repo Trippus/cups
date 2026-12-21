@@ -58,9 +58,8 @@ header svg, nav svg { width: 26px; height: 26px; fill: none; stroke: currentColo
 #say, nav, #game header { max-width: 560px; }
 .table { flex: 1; width: 100%; display: grid; place-items: center; min-height: 240px; container-type: size; }
 #board, .mini {
-  --wood: #7d4a29; position: relative; display: grid; user-select: none; -webkit-user-select: none;
-  background: repeating-linear-gradient(0deg, #0000 0 24.600%, #4a2813 24.600% 25%), linear-gradient(100deg, #8a5532, var(--wood) 40%, #885231 70%, #744425);
-  border: 6px solid #5c3419; border-radius: 14px; box-shadow: 0 5px 0 #40220f, 0 12px 22px #0b283366;
+  position: relative; display: grid; user-select: none; -webkit-user-select: none;
+  background: #96653f; border: 6px solid #bd8d60; border-radius: 16px; box-shadow: 0 5px 0 #8c6039, 0 12px 22px #0b283366;
 }
 #board { width: min(100cqw, 100cqh - 16px); aspect-ratio: 1; touch-action: none; }
 .cloths { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

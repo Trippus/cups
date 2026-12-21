@@ -13,7 +13,7 @@ const CHINA = ['#f7ecd6', '#f6b5ae', '#f8df8b', '#a9dcb0', '#afcff5', '#f8c38d',
 
 const blank = () => ({ played: 0, won: 0, flawless: 0, best: null });
 const blankStats = () => ({ ...Object.fromEntries(LEVEL_IDS.map((l) => [l, blank()])), cups: 0, shelf: [], daily: { last: '', streak: 0, best: 0 } });
-const save = { game: null, stats: blankStats(), auto: true, sound: true, music: true, taught: 0 };
+const save = { game: null, stats: blankStats(), auto: true, sound: true, music: true, weave: false, taught: 0 };
 try {
   const old = JSON.parse(localStorage.getItem(KEY) || '{}');
   // the prototype kept its few numbers directly in the save
@@ -133,7 +133,7 @@ function layBoard() {
   const { n, cloth } = game.table, board = $('board');
   board.className = '';
   board.style.gridTemplateColumns = board.style.gridTemplateRows = `repeat(${n}, minmax(0, 1fr))`;
-  board.innerHTML = cloth.map((_, c) => `<button type="button" class="cell" data-c="${c}"></button>`).join('') + clothsSvg(n, cloth);
+  board.innerHTML = cloth.map((_, c) => `<button type="button" class="cell" data-c="${c}"></button>`).join('') + clothsSvg(n, cloth, save.weave);
 }
 
 const cupsOnBoard = () => game.marks.flatMap((m, c) => (m === CUP ? [c] : []));
@@ -391,7 +391,7 @@ function menu() {
     + LEVEL_IDS.map((l) => { const s = stats[l], b = Math.round(s.best / 1000); return `<tr><th scope="row">${NAMES[l]}</th><td>${s.played}</td><td>${s.won}</td><td>${s.flawless}</td><td>${s.best === null ? '–' : `${Math.floor(b / 60)}:${String(b % 60).padStart(2, '0')}`}</td></tr>`; }).join('');
   $('days').textContent = `Dagens bord: ${streak()} i træk, bedst ${stats.daily.best}`;
   $('number').textContent = game ? `Bord nr. ${game.table.seed}, ${NAMES[game.table.level].toLowerCase()}` : '';
-  for (const key of ['auto', 'sound', 'music']) $(key).checked = save[key];
+  for (const key of ['auto', 'weave', 'sound', 'music']) $(key).checked = save[key];
   if (!$('menu').open) {
     tick();
     since = 0;
@@ -400,14 +400,15 @@ function menu() {
   }
 }
 $('menu').addEventListener('close', () => { if (game) tick(); });
-for (const key of ['auto', 'sound', 'music']) $(key).onchange = () => {
+for (const key of ['auto', 'weave', 'sound', 'music']) $(key).onchange = () => {
   save[key] = $(key).checked;
   store();
   Sound.on = save.sound;
   Music.enabled = save.music;
   if (key === 'sound') Sound.play('cup');
   if (key === 'music') save.music ? Music.play() : Music.pause();
-  if (key === 'auto' && game && !$('game').hidden) draw();
+  if (key === 'weave' && game && !$('game').hidden) layBoard();
+  if ((key === 'auto' || key === 'weave') && game && !$('game').hidden) draw();
 };
 $('reset').onclick = () => {
   $('menu').close();

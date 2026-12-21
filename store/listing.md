@@ -34,7 +34,7 @@ Der gemmer sig én kop på hver dug, i hver række og i hver kolonne, og koppern
 
 ♥ Lavet med omtanke
 • Tre hjerter til hvert bord og ingen nedtælling
-• Hver dug har både sin egen farve og sit eget mønster
+• Rolige farver, og mønstrede duge som valg, hvis farver er svære at skelne
 • Saml en ny kop til hylden, hver gang du dækker et bord
 • Statistik med bedste tid for hver sværhedsgrad
 • Spillet gemmes automatisk – fortsæt, hvor du slap
@@ -76,7 +76,7 @@ One cup is hiding on every tablecloth, in every row and in every column, and no 
 
 ♥ Made with care
 • Three hearts for every table and no countdown
-• Every cloth has its own colour and its own pattern
+• Calm colours, with patterned cloths as an option if colours are hard to tell apart
 • A new cup for your shelf each time you finish a table
 • Statistics with your best time for each level
 • Your game is saved automatically – carry on where you left off

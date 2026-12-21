@@ -1,25 +1,28 @@
-// The tablecloths, drawn as one SVG: each cloth is a single piece with rounded corners, a stitched
-// hem and its own weave, and the wood of the table shows between them. No DOM: returns text.
+// The tablecloths, drawn as one SVG: each cloth is a single piece of calm, plain linen with rounded
+// corners and a pale edge, its squares lie on it as soft lighter patches, and the wood of the table
+// shows between the cloths. With `weave` every cloth also has its own pattern, for those who find
+// the colours hard to tell apart. No DOM: returns text.
 
 export const CLOTHS = [
-  { name: 'røde', color: '#e9756d', weave: 'check' },
-  { name: 'gule', color: '#f3cb55', weave: 'dots' },
-  { name: 'grønne', color: '#79bd80', weave: 'band' },
-  { name: 'blå', color: '#6f9fe0', weave: 'check' },
-  { name: 'orange', color: '#f0944a', weave: 'stripe' },
-  { name: 'lilla', color: '#ab88d8', weave: 'dots' },
-  { name: 'hvide', color: '#f5eee0', weave: 'towel' },
-  { name: 'turkise', color: '#4fbdb9', weave: 'stripe' },
-  { name: 'grå', color: '#a4adb3', weave: 'twill' },
+  { name: 'lyserøde', color: '#e29a98', weave: 'check' },
+  { name: 'gule', color: '#ecca72', weave: 'dots' },
+  { name: 'grønne', color: '#93b583', weave: 'band' },
+  { name: 'blå', color: '#7fa3cc', weave: 'check' },
+  { name: 'orange', color: '#e8a06c', weave: 'stripe' },
+  { name: 'lilla', color: '#ae9acb', weave: 'dots' },
+  { name: 'hvide', color: '#e4d5ba', weave: 'towel' },
+  { name: 'turkise', color: '#7cc0b9', weave: 'stripe' },
+  { name: 'grå', color: '#a5a9ab', weave: 'twill' },
 ];
 
+const LINEN = '<path d="M0 .031h.25M0 .094h.25M0 .156h.25M0 .219h.25M.031 0v.25M.094 0v.25M.156 0v.25M.219 0v.25" stroke="#fff" stroke-width=".012" opacity=".13"/>';
 const WEAVES = {
-  check: '<path d="M0 0h.125v.25h-.125zM0 0h.25v.125h-.25z" fill="#fff" opacity=".2"/>',
-  dots: '<circle cx=".125" cy=".125" r=".034" fill="#fff" opacity=".6"/>',
-  band: '<path d="M0 .06h.25" stroke="#fff" stroke-width=".05" opacity=".32"/>',
-  stripe: '<path d="M.06 0v.25" stroke="#fff" stroke-width=".05" opacity=".32"/>',
-  towel: '<path d="M.125 0v.25M0 .125h.25" stroke="#8fa9c4" stroke-width=".014" opacity=".55"/>',
-  twill: '<path d="M-.05 .05l.1-.1M0 .25l.25-.25M.2 .3l.1-.1" stroke="#fff" stroke-width=".045" opacity=".34"/>',
+  check: '<path d="M0 0h.125v.25h-.125z" fill="#fff" opacity=".24"/><path d="M0 0h.25v.125h-.25z" fill="#fff" opacity=".24"/>',
+  dots: '<circle cx=".125" cy=".125" r=".032" fill="#fff" opacity=".6"/>',
+  band: '<path d="M0 .125h.25" stroke="#fff" stroke-width=".06" opacity=".34"/>',
+  stripe: '<path d="M.125 0v.25" stroke="#fff" stroke-width=".06" opacity=".34"/>',
+  towel: '<path d="M.125 0v.25M0 .125h.25" stroke="#7d99b8" stroke-width=".014" opacity=".55"/>',
+  twill: '<path d="M-.05 .05l.1-.1M0 .25l.25-.25M.2 .3l.1-.1" stroke="#fff" stroke-width=".045" opacity=".36"/>',
 };
 
 // The outline of cloth k as closed loops of corners, each with the cloth on its right hand.
@@ -66,18 +69,13 @@ export function clothPath(n, cloth, k, inset, r) {
 }
 
 let made = 0;
-export function clothsSvg(n, cloth) {
+export function clothsSvg(n, cloth, weave = false) {
   const id = `w${++made}`, used = [...new Set(cloth)];
-  let folds = '';
-  for (let c = 0; c < n * n; c++) {
-    const x = c % n, y = Math.floor(c / n);
-    if (x < n - 1 && cloth[c] === cloth[c + 1]) folds += `M${x + 1} ${y + 0.05}v.9`;
-    if (y < n - 1 && cloth[c] === cloth[c + n]) folds += `M${x + 0.05} ${y + 1}h.9`;
-  }
+  const patches = cloth.map((_, c) => `<rect x="${c % n + 0.085}" y="${Math.floor(c / n) + 0.085}" width=".83" height=".83" rx=".13"/>`).join('');
   return `<svg class="cloths" viewBox="0 0 ${n} ${n}" aria-hidden="true"><defs>${used.map((k) =>
-    `<pattern id="${id}-${k}" width=".25" height=".25" patternUnits="userSpaceOnUse"><rect width=".25" height=".25" fill="${CLOTHS[k].color}"/>${WEAVES[CLOTHS[k].weave]}</pattern>`).join('')}</defs>${used.map((k) => {
-    const edge = clothPath(n, cloth, k, 0.035, 0.13);
-    return `<path d="${edge}" transform="translate(0 .035)" fill="#2c1608" opacity=".45"/><path d="${edge}" fill="url(#${id}-${k})" fill-rule="evenodd"/>`
-      + `<path d="${clothPath(n, cloth, k, 0.085, 0.09)}" fill="none" stroke="${CLOTHS[k].weave === 'towel' ? '#7b98b8' : '#fff'}" stroke-width=".022" stroke-dasharray=".07 .05" opacity=".85"/>`;
-  }).join('')}<path d="${folds}" stroke="#123d30" stroke-width=".016" opacity=".3"/></svg>`;
+    `<pattern id="${id}-${k}" width=".25" height=".25" patternUnits="userSpaceOnUse"><rect width=".25" height=".25" fill="${CLOTHS[k].color}"/>${weave ? WEAVES[CLOTHS[k].weave] : LINEN}</pattern>`).join('')}</defs>${used.map((k) => {
+    const edge = clothPath(n, cloth, k, 0.03, 0.15);
+    return `<path d="${edge}" transform="translate(0 .03)" fill="#3a1f0d" opacity=".35"/><path d="${edge}" fill="url(#${id}-${k})" fill-rule="evenodd"/>`
+      + `<path d="${clothPath(n, cloth, k, 0.045, 0.135)}" fill="none" stroke="#fff" stroke-width=".03" opacity=".45"/>`;
+  }).join('')}<g fill="#fff" opacity="${weave ? 0.2 : 0.3}">${patches}</g></svg>`;
 }
