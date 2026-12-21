@@ -104,6 +104,56 @@ test('finding all cups wins, counts in the statistics and puts a cup on the shel
   assert.match(await run("return $('#shelfText').textContent"), /^1 kop /);
 });
 
+// Wins the open table in `ms` and tells what the player sees.
+const winIn = (ms) => run(`const g = game(); g.ms = ${ms}; for (const c of [...g.table.cups]) A.tap(c); await wait(2700);
+  return { title: $('#wonT').textContent, record: $('#record').hidden ? null : $('#record').textContent, text: $('#wonText').textContent, best: A.state.stats.easy.best };`);
+const withBest = async (best) => {
+  const s = { played: 1, won: 1, flawless: 0, best };
+  await g.fresh({ ...TAUGHT, stats: { easy: s, medium: s, hard: s, cups: 1, shelf: [], daily: { last: '', streak: 0, best: 0 } } }, `?bord=${SEED}&niveau=easy`);
+  await sleep(200);
+};
+
+test('the record to beat stands over the table, and beating it is celebrated', async () => {
+  await withBest(100000);
+  assert.equal(await run("return $('#best').textContent"), 'rekord 1:40');
+  const r = await winIn(80000);
+  assert.equal(r.title, 'Ny rekord!');
+  assert.match(r.record, /1:2\d.*1:40.*(19|20) sek\. hurtigere/);
+  assert.ok(r.best >= 80000 && r.best < 82000);
+});
+
+test('a slower time shows how far it was from the record and leaves the record alone', async () => {
+  await withBest(60000);
+  const r = await winIn(90000);
+  assert.equal(r.title, 'Der er kaffe til alle!');
+  assert.match(r.record, /(30|31) sek\. fra din rekord/);
+  assert.equal(r.best, 60000);
+});
+
+test('the first time on a level becomes the record', async () => {
+  await withBest(null);
+  assert.equal(await run("return $('#best').textContent"), '');
+  const r = await winIn(70000);
+  assert.match(r.record, /første rekord på Let/);
+  assert.ok(r.best >= 70000);
+});
+
+test('a table solved with Tip, or on a second try, sets no record', async () => {
+  await withBest(100000);
+  await run("$('#tip').click()");
+  assert.equal(await run("return $('#best').textContent"), 'uden for rekord');
+  let r = await winIn(5000);
+  assert.deepEqual([r.record, r.best], [null, 100000]);
+  assert.match(r.text, /Med tip tæller/);
+  await withBest(100000);
+  for (const c of empties.slice(0, 3)) await g.tap(c);
+  await sleep(1100);
+  await run("$('#askYes').click()");
+  r = await winIn(5000);
+  assert.deepEqual([r.record, r.best], [null, 100000]);
+  assert.match(r.text, /nyt forsøg/);
+});
+
 test('a wrong cross is what the hint speaks of, and it offers to remove it', async () => {
   await open();
   await run("$('#mark').click()");

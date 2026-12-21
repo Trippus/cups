@@ -34,6 +34,7 @@ export const Sound = {
     if (name === 'cup') clink(t, 1250, 0.09);
     if (name === 'lift') tone(t, 300, 0.09, 0.08, 'triangle');
     if (name === 'no') tone(t, 170, 0.14, 0.12, 'triangle');
+    if (name === 'record') [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => clink(t + i * 0.1, 988 * 2 ** (s / 12), 0.07));
     if (name === 'won') [0, 4, 7, 12, 16].forEach((s, i) => clink(t + i * 0.13, 880 * 2 ** (s / 12), 0.07));
   },
 };

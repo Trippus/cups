@@ -59,7 +59,7 @@
   <main id="game" hidden>
     <header>
       <button id="back" type="button" aria-label="Til forsiden"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="top"><h2 id="title"></h2><div id="hearts" role="img"></div></div>
+      <div class="top"><h2 id="title"></h2><div id="hearts" role="img"></div><p id="clock"><span id="time"></span><span id="best"></span></p></div>
       <button id="menuGame" type="button" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </header>
     <div class="table"><div id="board" role="group" aria-label="Bordet"></div></div>
@@ -98,6 +98,7 @@
   <dialog id="won" aria-labelledby="wonT">
     <div class="hero" aria-hidden="true"><svg class="steam"><use href="#steam"/></svg><svg class="cup"><use href="#cup"/></svg></div>
     <h2 id="wonT">Der er kaffe til alle!</h2>
+    <div id="record"></div>
     <p id="wonText"></p>
     <button id="again" class="primary" type="button">Dæk et nyt bord</button>
     <button id="toHome" class="link" type="button">Til forsiden</button>

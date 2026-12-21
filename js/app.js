@@ -42,6 +42,7 @@ const plateSvg = '<svg class="plate" aria-hidden="true"><use href="#plate"/></sv
 const dayName = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const today = () => dayName();
 const streak = () => ([today(), dayName(1)].includes(save.stats.daily.last) ? save.stats.daily.streak : 0);
+const short = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const clock = (ms) => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return m ? `${m} min. ${s % 60} sek.` : `${s} sek.`; };
 
 // ---------- the clock counts only while the table is in view ----------
@@ -52,6 +53,17 @@ function tick() {
 }
 addEventListener('visibilitychange', () => { tick(); store(); });
 addEventListener('pagehide', () => { tick(); store(); });
+
+// The time and the record to beat. A record is only for a table solved on one's own: not with Tip,
+// and not on a second try, when some of the cups are known.
+const counts = (g) => !g.helped && !g.again;
+function showTime() {
+  if (!game || $('game').hidden) return;
+  const { best } = save.stats[game.table.level];
+  $('time').textContent = short(game.ms + (since ? Date.now() - since : 0));
+  $('best').textContent = !counts(game) ? 'uden for rekord' : best === null ? '' : `rekord ${short(best)}`;
+}
+setInterval(showTime, 500);
 
 // ---------- front page ----------
 
@@ -83,7 +95,7 @@ function ask(title, text, yes, then, no = 'Nej, spil videre', otherwise = () => 
 
 $('ask').addEventListener('cancel', (e) => { e.preventDefault(); $('askNo').click(); });
 
-const fresh = (table, daily) => ({ table, marks: Array(table.n ** 2).fill(EMPTY), past: [], ms: 0, daily, lives: LIVES });
+const fresh = (table, daily, again = false) => ({ table, again, helped: false, marks: Array(table.n ** 2).fill(EMPTY), past: [], ms: 0, daily, lives: LIVES });
 
 function start(level, daily = false, number = 0) {
   const go = async () => {
@@ -122,6 +134,7 @@ function play() {
   layBoard();
   draw();
   tick();
+  showTime();
   store();
   say('Find kopperne: én på hver dug, i hver række og i hver kolonne.');
   if (save.taught !== 2) rules();
@@ -227,7 +240,7 @@ function tap(c) {
 function lose() {
   busy = true;
   since = 0;
-  game = save.game = fresh(game.table, game.daily);
+  game = save.game = fresh(game.table, game.daily, true);
   store();
   say('');
   setTimeout(() => {
@@ -317,6 +330,9 @@ function tip() {
   const h = hint(game.table, game.marks);
   if (!h) return;
   shown = h;
+  game.helped = true;
+  showTime();
+  store();
   draw();
   const act = h.place !== undefined ? 'Find koppen' : h.clear ? 'Fjern' : h.cross.length > 1 ? 'Sæt kryds' : 'Sæt krydset';
   say(explain(h), act, () => {
@@ -330,15 +346,30 @@ function tip() {
 
 // ---------- the table is laid ----------
 
+// The time beside the record, as two bars: the shorter, the better.
+function showRecord(level, ms, before, valid) {
+  const beat = valid && before !== null && ms < before, first = valid && before === null;
+  $('wonT').textContent = beat ? 'Ny rekord!' : 'Der er kaffe til alle!';
+  $('won').classList.toggle('beat', beat);
+  $('record').hidden = !valid;
+  if (!valid) return;
+  const most = Math.max(ms, before ?? 0), gap = Math.max(1, Math.round(Math.abs(ms - before) / 1000)) * 1000;
+  const bar = (label, t, cls) => `<div class="bar ${cls}"><span>${label}</span><i><b style="width:${Math.max(4, (t / most) * 100)}%"></b></i><span>${short(t)}</span></div>`;
+  $('record').innerHTML = first
+    ? `<p><strong>${short(ms)}</strong> er din første rekord på ${NAMES[level]}. Den skal du slå næste gang.</p>`
+    : bar('Nu', ms, 'now') + bar(beat ? 'Før' : 'Rekord', before, '')
+      + `<p>${beat ? `${clock(gap)} hurtigere end før på ${NAMES[level]}` : ms === before ? 'Præcis din rekord' : `${clock(gap)} fra din rekord på ${NAMES[level]}`}</p>`;
+}
+
 function win() {
   tick();
   busy = true;
   since = 0;
-  const { table, ms, daily, lives } = game, { level } = table, { stats } = save, mine = stats[level], flawless = lives === LIVES;
-  const china = Math.floor(Math.random() * CHINA.length), before = mine.best;
+  const { table, ms, daily, lives, again } = game, { level } = table, { stats } = save, mine = stats[level], flawless = lives === LIVES;
+  const china = Math.floor(Math.random() * CHINA.length), before = mine.best, valid = counts(game), record = valid && (before === null || ms < before);
   mine.won++;
   if (flawless) mine.flawless++;
-  mine.best = Math.min(before ?? Infinity, ms);
+  if (record) mine.best = ms;
   stats.cups++;
   stats.shelf = [...stats.shelf, china].slice(-10);
   if (daily && stats.daily.last !== daily) {
@@ -358,8 +389,10 @@ function win() {
   setTimeout(() => {
     busy = false;
     $('won').querySelector('.cup').style.setProperty('--china', CHINA[china]);
+    showRecord(level, ms, before, valid);
+    if (record && before !== null) Sound.play('record');
     const days = daily ? streak() : 0;
-    $('wonText').textContent = [`Bordet tog ${clock(ms)}`, before && ms < before && 'Det er din hurtigste tid.', flawless && 'Du mistede ikke et eneste hjerte.', days > 1 && `Du har dækket dagens bord ${days} dage i træk.`, 'Du får en ny kop til hylden.'].filter(Boolean).join(' ');
+    $('wonText').textContent = [!valid && `Bordet tog ${clock(ms)} ${again ? 'Et nyt forsøg på samme bord tæller ikke som rekord.' : 'Med tip tæller tiden ikke som rekord.'}`, flawless && 'Du mistede ikke et eneste hjerte.', days > 1 && `Du har dækket dagens bord ${days} dage i træk.`, 'Du får en ny kop til hylden.'].filter(Boolean).join(' ');
     $('again').onclick = () => { $('won').close(); start(level); };
     $('won').showModal();
     Ads.showBanner();
@@ -387,8 +420,8 @@ $('rules').addEventListener('close', () => { save.taught = 2; store(); });
 
 function menu() {
   const { stats } = save;
-  $('stats').innerHTML = '<tr><th scope="col">Niveau</th><th scope="col">Spillet</th><th scope="col">Dækket</th><th scope="col">Uden fejl</th><th scope="col">Bedste tid</th></tr>'
-    + LEVEL_IDS.map((l) => { const s = stats[l], b = Math.round(s.best / 1000); return `<tr><th scope="row">${NAMES[l]}</th><td>${s.played}</td><td>${s.won}</td><td>${s.flawless}</td><td>${s.best === null ? '–' : `${Math.floor(b / 60)}:${String(b % 60).padStart(2, '0')}`}</td></tr>`; }).join('');
+  $('stats').innerHTML = '<tr><th scope="col">Niveau</th><th scope="col">Spillet</th><th scope="col">Dækket</th><th scope="col">Uden fejl</th><th scope="col">Rekord</th></tr>'
+    + LEVEL_IDS.map((l) => { const s = stats[l]; return `<tr><th scope="row">${NAMES[l]}</th><td>${s.played}</td><td>${s.won}</td><td>${s.flawless}</td><td>${s.best === null ? '–' : short(s.best)}</td></tr>`; }).join('');
   $('days').textContent = `Dagens bord: ${streak()} i træk, bedst ${stats.daily.best}`;
   $('number').textContent = game ? `Bord nr. ${game.table.seed}, ${NAMES[game.table.level].toLowerCase()}` : '';
   for (const key of ['auto', 'weave', 'sound', 'music']) $(key).checked = save[key];
