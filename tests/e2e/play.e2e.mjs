@@ -25,11 +25,11 @@ test('a tap on the right square finds the cup and crosses out what it rules out'
   assert.ok(await run('return document.querySelectorAll(".x.soft").length') >= 10);
 });
 
-test('a tap on an empty square costs one heart and shows an empty plate', async () => {
+test('a tap on an empty square costs one heart and spills the coffee', async () => {
   await open();
   await g.tap(empties[0]);
   assert.equal(await lives(), 2);
-  assert.deepEqual(await run('return [document.querySelectorAll(".plate").length, document.querySelectorAll("#hearts .gone").length]'), [1, 1]);
+  assert.deepEqual(await run('return [document.querySelectorAll(".spill").length, document.querySelectorAll("#hearts .gone").length]'), [1, 1]);
   await g.tap(empties[0]);
   assert.equal(await lives(), 2, 'the same square costs nothing more');
 });
@@ -73,7 +73,7 @@ test('undo keeps what has been found and what has been lost', async () => {
 test('three wrong taps end the table, and it can be tried again with full hearts', async () => {
   await open();
   for (const c of empties.slice(0, 3)) await g.tap(c);
-  await sleep(1100);
+  await sleep(2000);
   assert.equal(await run("return $('#ask').open"), true);
   await run("$('#askYes').click(); await wait(100)");
   assert.equal(await lives(), 3);
@@ -99,7 +99,7 @@ test('finding all cups wins, counts in the statistics and puts a cup on the shel
   assert.equal(r.won, true);
   assert.equal(r.game, null);
   assert.deepEqual([r.s.played, r.s.won, r.s.flawless, r.cups], [1, 1, 1, 1]);
-  assert.match(r.text, /ikke et eneste hjerte/);
+  assert.match(r.text, /ikke en dråbe/);
   await run("$('#toHome').click()");
   assert.match(await run("return $('#shelfText').textContent"), /^1 kop /);
 });
@@ -147,7 +147,7 @@ test('a table solved with Tip, or on a second try, sets no record', async () => 
   assert.match(r.text, /Med tip tæller/);
   await withBest(100000);
   for (const c of empties.slice(0, 3)) await g.tap(c);
-  await sleep(1100);
+  await sleep(2000);
   await run("$('#askYes').click()");
   r = await winIn(5000);
   assert.deepEqual([r.record, r.best], [null, 100000]);

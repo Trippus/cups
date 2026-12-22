@@ -9,7 +9,7 @@ Det, de automatiske tests ikke kan mærke. Tag 10 minutter på en rigtig telefon
 - [ ] Et strøg sætter kryds, uden at siden ruller med
 - [ ] Lyde spiller efter første tryk (iPhone kræver et tryk først), og Lyd fra virker
 - [ ] Musikken starter blødt efter første tryk, looper uden hak, stopper når appen lægges væk, og Musik fra virker
-- [ ] Kopperne hopper og damper, når bordet er dækket
+- [ ] Kopperne hopper og damper, når alle har fået kaffe; pletten ligner kaffe, og kanden og udbruddet er til at se i øverste række og ved kanterne
 
 ## Skærm
 - [ ] Hele bordet og de tre knapper er synlige på en lille telefon (iPhone SE-størrelse)

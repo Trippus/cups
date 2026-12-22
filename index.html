@@ -2,14 +2,14 @@
 <html lang="da">
 <head>
   <meta charset="utf-8">
-  <title>En kop til hver</title>
+  <title>Kaffepause</title>
   <meta name="claude:search" content="A calm logic puzzle in Danish: find the hidden coffee cups, one in every row, column and tablecloth, with no two touching. Tapping an empty square costs one of three hearts. Three levels, a table of the day, undo and hints that explain the reasoning. Petrol-blue café with a striped awning. In the family of Queens, Star Battle and one-per-region cat puzzles.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1d5266">
   <meta name="description" content="Find kopperne: én på hver dug. Et roligt logikspil i tre sværhedsgrader med tip og dagens bord.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="En kop til hver">
+  <meta name="apple-mobile-web-app-title" content="Kaffepause">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -31,18 +31,27 @@
     <symbol id="steam" viewBox="0 0 60 60">
       <path id="heart" d="M31 57c3-6-3-8-1-15C16 32 8 25 8 16 8 9 13 5 19 5c5 0 9 3 11 8 2-5 6-8 11-8 6 0 11 4 11 11 0 9-8 16-22 26" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
-    <symbol id="plate" viewBox="0 0 100 100">
-      <circle cx="50" cy="53" r="38" fill="#123d30" opacity=".25"/>
-      <circle cx="50" cy="50" r="38" fill="#fffaf0" stroke="#123d30" stroke-width="4"/>
-      <circle cx="50" cy="50" r="25" fill="none" stroke="#d9cdb6" stroke-width="3"/>
-      <path d="M38 38l24 24M62 38L38 62" stroke="#d8433f" stroke-width="9" stroke-linecap="round"/>
+    <symbol id="spill" viewBox="0 0 100 100">
+      <g fill="#7d4720" fill-opacity=".55" stroke="#5f3414" stroke-opacity=".85" stroke-width="2.500">
+        <path d="M22 40c4-11 16-9 23-15 6-5 11-13 18-10 6 3 0 11 4 16s16 2 21 9-3 12-3 19 9 13 4 19-14-2-21 1-9 11-18 10-10-9-18-11-18 4-22-3 6-11 8-18 1-10 4-17z"/>
+        <path d="M84 12c4 3 6 8 3 10s-7-1-7-5 2-7 4-5z"/><circle cx="24" cy="17" r="4.500"/><circle cx="12" cy="30" r="2.500"/><circle cx="87" cy="90" r="3.500"/><circle cx="22" cy="91" r="3"/>
+      </g>
+    </symbol>
+    <symbol id="pot" viewBox="0 0 120 100">
+      <g stroke="#123d30" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M88 38c26-6 26 38-2 36" fill="none" stroke-width="13"/><path d="M88 38c26-6 26 38-2 36" fill="none" stroke="#f7ecd6" stroke-width="5"/>
+        <path d="M46 66C26 64 26 40 8 32l10-6c16 8 18 18 30 18z" fill="#d8433f"/>
+        <path d="M44 28h42l8 62H36z" fill="#d8433f"/><path d="M38 78h55l1.500 12H36z" fill="#f7ecd6"/>
+        <path d="M44 28c2-12 40-12 42 0z" fill="#f7ecd6"/><circle cx="65" cy="13" r="5" fill="#d8433f"/>
+      </g>
+      <path d="M52 38l-4 32" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".4"/>
     </symbol>
   </svg>
 
   <div class="awning" aria-hidden="true"></div>
 
   <main id="home">
-    <h1>En kop til hver</h1>
+    <div class="name"><h1>Kaffepause</h1><p>Find kopperne, og skænk kaffe til alle</p></div>
     <div class="hero" aria-hidden="true"><svg class="steam"><use href="#steam"/></svg><svg class="cup"><use href="#cup"/></svg></div>
     <button id="resume" class="primary" type="button" hidden></button>
     <button id="daily" class="plain" type="button"></button>
@@ -73,13 +82,13 @@
 
   <dialog id="rules" aria-labelledby="rulesT">
     <h2 id="rulesT">Sådan spiller du</h2>
-    <p>Der gemmer sig én kop kaffe på hver dug. Find dem alle.</p>
+    <p>Gæsterne venter på kaffe. Der står én kop på hver dug, men du skal selv regne ud hvor.</p>
     <div class="examples" id="examples"></div>
-    <p><b>Tryk</b> på et felt, når du ved, at der står en kop. Er feltet tomt, mister du et af dine tre hjerter.</p>
+    <p><b>Tryk</b> på et felt for at skænke. Står der ingen kop, hælder du ved siden af og mister et af dine tre hjerter.</p>
     <p><b>Stryg</b> hen over felter for at krydse dem af, eller slå <b>Kryds</b> til og tryk.</p>
     <p><b>Et godt trick:</b> Rører et felt alle de felter, en dug har tilbage, kan der ikke stå en kop på det.</p>
     <p>Du behøver aldrig at gætte. Går du i stå, forklarer <b>Tip</b> det næste skridt.</p>
-    <button class="primary" type="button" data-close>Så er der kaffe</button>
+    <button class="primary" type="button" data-close>Så skænker vi</button>
   </dialog>
 
   <dialog id="menu" aria-labelledby="menuT">
@@ -101,7 +110,7 @@
     <h2 id="wonT">Der er kaffe til alle!</h2>
     <div id="record"></div>
     <p id="wonText"></p>
-    <button id="again" class="primary" type="button">Dæk et nyt bord</button>
+    <button id="again" class="primary" type="button">Næste bord</button>
     <button id="toHome" class="link" type="button">Til forsiden</button>
   </dialog>
 

@@ -1,6 +1,6 @@
 {
-  "name": "En kop til hver",
-  "short_name": "En kop til hver",
+  "name": "Kaffepause",
+  "short_name": "Kaffepause",
   "description": "Find kopperne: én på hver dug. Et roligt logikspil med tip og dagens bord.",
   "lang": "da",
   "start_url": "./",

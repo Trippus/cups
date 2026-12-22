@@ -38,7 +38,7 @@ let visited = false;  // a table has been played since the game was opened
 
 const cupSvg = (cls = 'cup', style = '') => `<svg class="${cls}" style="${style}" aria-hidden="true"><use href="#cup"/></svg>`;
 const crossSvg = (soft) => `<svg class="x${soft ? ' soft' : ''}" viewBox="0 0 100 100" aria-hidden="true"><path class="halo" d="M12 12L88 88M88 12L12 88"/><path class="ink" d="M12 12L88 88M88 12L12 88"/></svg>`;
-const plateSvg = '<svg class="plate" aria-hidden="true"><use href="#plate"/></svg><svg class="lost" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20C5 16 2 12 2 8a5 5 0 019-3l-2 4 3 3-2 4z"/><path d="M13 20c6-4 9-8 9-12a5 5 0 00-9-3l-1.500 4 3 3-2 4z"/></svg>';
+const spillSvg = '<svg class="spill" aria-hidden="true"><use href="#spill"/></svg>';
 const dayName = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const today = () => dayName();
 const streak = () => ([today(), dayName(1)].includes(save.stats.daily.last) ? save.stats.daily.streak : 0);
@@ -76,11 +76,11 @@ function home() {
   $('resume').hidden = !game;
   if (game) $('resume').textContent = `Fortsæt: ${game.daily ? 'dagens bord' : NAMES[game.table.level]}`;
   const { stats } = save, done = stats.daily.last === today(), days = streak();
-  $('daily').textContent = done ? `Dagens bord er dækket ✓${days > 1 ? ` ${days} dage i træk` : ''}` : 'Dagens bord';
+  $('daily').textContent = done ? `Dagens bord har fået kaffe ✓${days > 1 ? ` ${days} dage i træk` : ''}` : 'Dagens bord';
   $('daily').disabled = done;
   $('daily').hidden = !!game?.daily && !done;
   $('shelf').innerHTML = stats.shelf.slice(-10).map((i) => cupSvg('', `--china:${CHINA[i]}`)).join('');
-  $('shelfText').textContent = stats.cups ? `${stats.cups} ${stats.cups === 1 ? 'kop' : 'kopper'} på hylden` : 'Hvert bord, du dækker, giver en kop til hylden';
+  $('shelfText').textContent = stats.cups ? `${stats.cups} ${stats.cups === 1 ? 'kop' : 'kopper'} på hylden` : 'Hvert bord, der får kaffe, giver en kop til hylden';
 }
 
 function ask(title, text, yes, then, no = 'Nej, spil videre', otherwise = () => {}) {
@@ -117,7 +117,7 @@ function start(level, daily = false, number = 0) {
       play();
     }, 40);
   };
-  if (game?.marks.some(Boolean)) ask('Et nyt bord?', 'Så rydder vi det bord, du er i gang med.', 'Ja, nyt bord', go);
+  if (game?.marks.some(Boolean)) ask('Et nyt bord?', 'Så rydder vi bordet, du er i gang med.', 'Ja, nyt bord', go);
   else go();
 }
 
@@ -136,7 +136,7 @@ function play() {
   tick();
   showTime();
   store();
-  say('Find kopperne: én på hver dug, i hver række og i hver kolonne.');
+  say('Der står én kop på hver dug, i hver række og i hver kolonne.');
   if (save.taught !== 2) rules();
 }
 
@@ -161,11 +161,11 @@ function draw() {
     const look = m === CUP ? 'cup' : m === SPILT ? 'spilt' : m === CROSS ? 'cross' : save.auto && blocked ? 'soft' : '';
     if (el.dataset.look !== look) {
       el.dataset.look = look;
-      el.innerHTML = look === 'cup' ? `${cupSvg()}<svg class="steam" aria-hidden="true"><use href="#steam"/></svg>` : look === 'spilt' ? plateSvg : look ? crossSvg(look === 'soft') : '';
+      el.innerHTML = look === 'cup' ? `${cupSvg()}<svg class="steam" aria-hidden="true"><use href="#steam"/></svg>` : look === 'spilt' ? spillSvg : look ? crossSvg(look === 'soft') : '';
     }
     el.classList.toggle('from', from.has(c));
     el.classList.toggle('goal', goal.has(c));
-    el.setAttribute('aria-label', `Række ${Math.floor(c / n) + 1}, kolonne ${(c % n) + 1}, den ${CLOTHS[cloth[c]].name} dug: ${{ cup: 'kop', cross: 'kryds', spilt: 'ingen kop her', soft: 'ingen plads' }[look] || 'ukendt'}`);
+    el.setAttribute('aria-label', `Række ${Math.floor(c / n) + 1}, kolonne ${(c % n) + 1}, den ${CLOTHS[cloth[c]].name} dug: ${{ cup: 'kop', cross: 'kryds', spilt: 'spildt kaffe, ingen kop', soft: 'ingen plads' }[look] || 'ukendt'}`);
   });
   $('undo').disabled = !game.past.length;
   $('mark').setAttribute('aria-pressed', crossing);
@@ -197,6 +197,20 @@ function shake(cells) {
   }
 }
 
+// The pot comes in over the square and pours: into the cup, or beside it.
+const OOPS = ['Ups, ved siden af!', 'Hov, ingen kop!', 'Åh nej, på dugen!'];
+function pour(c, hit) {
+  const { n } = game.table, el = document.createElement('div');
+  el.className = 'pour';
+  el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = `--n:${n};--x:${c % n};--y:${Math.floor(c / n)}`;
+  const word = OOPS[(LIVES - 1 - game.lives) % OOPS.length], col = c % n;
+  el.innerHTML = '<i></i><svg viewBox="0 0 120 100"><use href="#pot"/></svg>'
+    + (hit ? '' : `<b class="${col < 2 ? 'left' : col > n - 3 ? 'right' : ''}">${word}</b>`);
+  $('board').append(el);
+  setTimeout(() => el.remove(), hit ? 750 : 1900);
+}
+
 function changed() {
   dropHint();
   draw();
@@ -223,15 +237,17 @@ function tap(c) {
     changed();
   } else if (table.cups.includes(c)) {
     marks[c] = CUP;
+    Sound.play('pour');
     Sound.play('cup');
+    pour(c, true);
     changed();
   } else {
     marks[c] = SPILT;
     game.lives--;
-    Sound.play('no');
+    Sound.play('spill');
+    pour(c, false);
     changed();
-    shake([c]);
-    if (game.lives) say(`Her stod ingen kop. Du har ${game.lives === 1 ? 'ét hjerte' : `${game.lives} hjerter`} tilbage.`);
+    if (game.lives) say(`Du hældte ved siden af. Du har ${game.lives === 1 ? 'ét hjerte' : `${game.lives} hjerter`} tilbage.`);
     else lose();
   }
 }
@@ -245,8 +261,8 @@ function lose() {
   say('');
   setTimeout(() => {
     busy = false;
-    ask('Kaffen er løbet ud', 'Der er ikke flere hjerter. Bordet står klar, hvis du vil prøve igen.', 'Prøv bordet igen', play, 'Til forsiden', home);
-  }, 900);
+    ask('Kaffen er løbet ud', 'Du hældte ved siden af tre gange. Vi lægger rene duge på, så du kan prøve bordet igen.', 'Fyld kanden, og prøv igen', play, 'Til forsiden', home);
+  }, 1800);
 }
 
 // A stroke draws crosses, or rubs them out if it began on one.
@@ -339,10 +355,10 @@ function tip() {
   showTime();
   store();
   draw();
-  const act = h.place !== undefined ? 'Find koppen' : h.clear ? 'Fjern' : h.cross.length > 1 ? 'Sæt kryds' : 'Sæt krydset';
+  const act = h.place !== undefined ? 'Skænk op' : h.clear ? 'Fjern' : h.cross.length > 1 ? 'Sæt kryds' : 'Sæt krydset';
   say(explain(h), act, () => {
     if (h.place === undefined) remember();
-    if (h.place !== undefined) game.marks[h.place] = CUP;
+    if (h.place !== undefined) { game.marks[h.place] = CUP; pour(h.place, true); }
     else for (const c of h.cross || h.clear) game.marks[c] = h.clear ? EMPTY : CROSS;
     Sound.play(h.place !== undefined ? 'cup' : h.clear ? 'lift' : 'cross');
     changed();
@@ -397,7 +413,7 @@ function win() {
     showRecord(level, ms, before, valid);
     if (record && before !== null) Sound.play('record');
     const days = daily ? streak() : 0;
-    $('wonText').textContent = [!valid && `Bordet tog ${clock(ms)} ${again ? 'Et nyt forsøg på samme bord tæller ikke som rekord.' : 'Med tip tæller tiden ikke som rekord.'}`, flawless && 'Du mistede ikke et eneste hjerte.', days > 1 && `Du har dækket dagens bord ${days} dage i træk.`, 'Du får en ny kop til hylden.'].filter(Boolean).join(' ');
+    $('wonText').textContent = [!valid && `Bordet tog ${clock(ms)} ${again ? 'Et nyt forsøg på samme bord tæller ikke som rekord.' : 'Med tip tæller tiden ikke som rekord.'}`, flawless && 'Du spildte ikke en dråbe.', days > 1 && `Du har klaret dagens bord ${days} dage i træk.`, 'Du får en ny kop til hylden.'].filter(Boolean).join(' ');
     $('again').onclick = () => { $('won').close(); start(level); };
     $('won').showModal();
     Ads.showBanner();
@@ -425,7 +441,7 @@ $('rules').addEventListener('close', () => { save.taught = 2; store(); });
 
 function menu() {
   const { stats } = save;
-  $('stats').innerHTML = '<tr><th scope="col">Niveau</th><th scope="col">Spillet</th><th scope="col">Dækket</th><th scope="col">Uden fejl</th><th scope="col">Rekord</th></tr>'
+  $('stats').innerHTML = '<tr><th scope="col">Niveau</th><th scope="col">Spillet</th><th scope="col">Klaret</th><th scope="col">Uden spild</th><th scope="col">Rekord</th></tr>'
     + LEVEL_IDS.map((l) => { const s = stats[l]; return `<tr><th scope="row">${NAMES[l]}</th><td>${s.played}</td><td>${s.won}</td><td>${s.flawless}</td><td>${s.best === null ? '–' : short(s.best)}</td></tr>`; }).join('');
   $('days').textContent = `Dagens bord: ${streak()} i træk, bedst ${stats.daily.best}`;
   $('number').textContent = game ? `Bord nr. ${game.table.seed}, ${NAMES[game.table.level].toLowerCase()}` : '';

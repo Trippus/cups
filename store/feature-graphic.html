@@ -18,14 +18,14 @@
 </head>
 <body>
   <div class="awning"></div>
-  <div class="text"><h1 id="t">En kop<br>til hver</h1><p class="tag" id="tag">Find kopperne: én på hver dug</p></div>
+  <div class="text"><h1 id="t">Kaffepause</h1><p class="tag" id="tag">Find kopperne: én på hver dug</p></div>
   <div id="board"></div>
   <div class="pub"><img src="../assets/logo.svg" alt="" width="54">Trippus Games</div>
   <script type="module">
     import { makeTable } from '../js/cups.js';
     import { clothsSvg } from '../js/cloth.js';
     if (new URLSearchParams(location.search).get('lang') === 'en') {
-      document.getElementById('t').innerHTML = 'A Cup for<br>Everyone';
+      document.getElementById('t').innerHTML = 'Coffee<br>Break';
       document.getElementById('tag').textContent = 'One on every tablecloth';
     }
     const page = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html');

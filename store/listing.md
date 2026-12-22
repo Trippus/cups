@@ -6,15 +6,15 @@ Check the counts with `npm run check-listing`.
 ## Dansk (da-DK)
 
 ### Titel
-En kop til hver – Logikspil
+Kaffepause – Logikspil
 
 ### Kort beskrivelse
 Find kopperne: én på hver dug. Et roligt logikspil med tip og dagens bord.
 
 ### Fuld beskrivelse
-En kop til hver er et hyggeligt logikspil, hvor du skal finde kaffekopperne på caféens bord. Perfekt til kaffepausen, i toget eller i sofaen.
+Kaffepause er et hyggeligt logikspil, hvor du går rundt med kanden og skænker kaffe til caféens gæster. Perfekt til en lille pause, i toget eller i sofaen.
 
-Der gemmer sig én kop på hver dug, i hver række og i hver kolonne, og kopperne rører aldrig hinanden. Tryk, når du ved, hvor en kop står. Er feltet tomt, mister du et hjerte.
+Der står én kop på hver dug, i hver række og i hver kolonne, og kopperne rører aldrig hinanden. Regn ud, hvor de står, og tryk for at skænke. Er der ingen kop, hælder du ved siden af og mister et hjerte.
 
 ☕ Tre sværhedsgrader
 • Let med 6 kopper, Mellem med 8 og Svær med 9
@@ -24,7 +24,7 @@ Der gemmer sig én kop på hver dug, i hver række og i hver kolonne, og koppern
 
 ★ Dagens bord
 • Et nyt bord hver dag – det samme for alle
-• Se, hvor mange dage i træk du kan dække det
+• Se, hvor mange dage i træk du kan klare det
 
 ✓ Hjælp, når du vil have den
 • Tip, der ikke bare viser koppen, men forklarer hvorfor den står der
@@ -35,28 +35,28 @@ Der gemmer sig én kop på hver dug, i hver række og i hver kolonne, og koppern
 ♥ Lavet med omtanke
 • Tre hjerter til hvert bord og ingen nedtælling
 • Rolige farver, og mønstrede duge som valg, hvis farver er svære at skelne
-• Saml en ny kop til hylden, hver gang du dækker et bord
-• Statistik med bedste tid for hver sværhedsgrad
+• Saml en ny kop til hylden, hver gang et bord har fået kaffe
+• Slå din egen rekord på hver sværhedsgrad
 • Spillet gemmes automatisk – fortsæt, hvor du slap
 • Virker uden internet
 
 Gratis
-En kop til hver er gratis. Spillet finansieres af reklamer, som kun vises mellem to borde – aldrig midt i et.
+Kaffepause er gratis. Spillet finansieres af reklamer, som kun vises mellem to borde – aldrig midt i et.
 
-En kop til hver er et spil fra Trippus Games.
+Kaffepause er et spil fra Trippus Games.
 
 ## English (en-US)
 
 ### Title
-A Cup for Everyone – Logic
+Coffee Break – Logic Puzzle
 
 ### Short description
 Find the cups: one on every tablecloth. A calm logic puzzle with a daily table.
 
 ### Full description
-A Cup for Everyone is a cosy logic puzzle where you find the coffee cups on the café table. Perfect for a coffee break, on the train or on the sofa.
+Coffee Break is a cosy logic puzzle where you go round with the pot and pour coffee for the guests of the café. Perfect for a short break, on the train or on the sofa.
 
-One cup is hiding on every tablecloth, in every row and in every column, and no two cups ever touch. Tap when you know where a cup is. If the square is empty, you lose a heart.
+There is one cup on every tablecloth, in every row and in every column, and no two cups ever touch. Work out where they are and tap to pour. If there is no cup, you spill the coffee and lose a heart.
 
 ☕ Three levels
 • Easy with 6 cups, Medium with 8 and Hard with 9
@@ -78,16 +78,16 @@ One cup is hiding on every tablecloth, in every row and in every column, and no 
 • Three hearts for every table and no countdown
 • Calm colours, with patterned cloths as an option if colours are hard to tell apart
 • A new cup for your shelf each time you finish a table
-• Statistics with your best time for each level
+• Beat your own record on each level
 • Your game is saved automatically – carry on where you left off
 • Works offline
 
 Free
-A Cup for Everyone is free to play. It is funded by ads that only appear between tables – never in the middle of one.
+Coffee Break is free to play. It is funded by ads that only appear between tables – never in the middle of one.
 
 The game's menus are in Danish for now.
 
-A Cup for Everyone is a game by Trippus Games.
+Coffee Break is a game by Trippus Games.
 
 ## Tags (choose in Play Console)
 Puslespil / Puzzle, Logik / Logic, Hjernetræning / Brain games, Afslappende / Casual

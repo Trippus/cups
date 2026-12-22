@@ -59,7 +59,7 @@ test('the daily table comes from the date, is marked done and keeps the streak',
   assert.equal(await run('return game().table.seed'), d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
   await run("for (const c of [...game().table.cups]) A.tap(c); await wait(2700); $('#toHome').click();");
   assert.deepEqual(await run('return A.state.stats.daily'), { last: day(), streak: 5, best: 5 });
-  assert.match(await run("return $('#daily').textContent"), /dækket ✓ 5 dage/);
+  assert.match(await run("return $('#daily').textContent"), /kaffe ✓ 5 dage/);
   assert.equal(await run("return $('#daily').disabled"), true);
 });
 

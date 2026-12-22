@@ -38,7 +38,7 @@ http
     }
   })
   .listen(port, '0.0.0.0', () => {
-    console.log(`En kop til hver running at http://localhost:${port}`);
+    console.log(`Kaffepause running at http://localhost:${port}`);
     for (const nets of Object.values(os.networkInterfaces())) {
       for (const n of nets || []) if (n.family === 'IPv4' && !n.internal) console.log(`  on your phone: http://${n.address}:${port}`);
     }

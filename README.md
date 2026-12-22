@@ -1,7 +1,7 @@
-# En kop til hver
+# Kaffepause
 
 Logikspil fra Trippus Games: find den ene kop kaffe på hver dug, i hver række og i hver kolonne. Ingen kopper rører hinanden,
-og et tryk på et tomt felt koster et af tre hjerter.
+og hælder man ved siden af, koster det et af tre hjerter.
 
 | Kommando | Hvad |
 |---|---|

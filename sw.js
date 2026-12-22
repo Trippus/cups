@@ -2,7 +2,7 @@
 // always get the latest version; the cached copy is only used when offline.
 // Bump VERSION when shipping changes so old caches are dropped. The music is fetched in pieces
 // (range requests), which a cache can't store, so it is left to the browser and plays when online.
-const VERSION = 'cups-v4';
+const VERSION = 'cups-v5';
 const ASSETS = [
   './',
   './index.html',
