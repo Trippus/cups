@@ -54,6 +54,9 @@ main { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 14px 16p
 #hearts { display: flex; justify-content: center; gap: 5px; height: 24px; padding-top: 2px; }
 #hearts svg { width: 22px; height: 22px; fill: #ff7d74; stroke: none; }
 #hearts .gone { fill: var(--deep); }
+.status { display: flex; justify-content: center; align-items: center; gap: 16px; }
+#found { display: flex; align-items: center; gap: 5px; font-weight: 700; line-height: 1.200; font-variant-numeric: tabular-nums; }
+#found .cup { position: static; width: 27px; height: 27px; }
 #clock { display: flex; justify-content: center; gap: 12px; font-size: 15px; line-height: 1.300; font-variant-numeric: tabular-nums; padding-top: 2px; }
 #clock #best:empty { display: none; }
 #game h2 { font: 700 23px/1.2 var(--serif); }
@@ -115,6 +118,13 @@ nav [aria-pressed=false] svg { opacity: .45; }
 
 dialog { border: 0; border-radius: 24px; padding: 22px 20px 16px; width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; background: var(--cream); color: #23333a; }
 dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+/* the way out is always on the screen, also when the text above has to be scrolled */
+dialog > * { flex-shrink: 0; }
+#rules h2, #menu h2 { max-width: calc(100% - 72px); font-size: clamp(22px, 6.600vw, 28px); }
+.foot { box-shadow: 0 18px var(--cream); position: sticky; bottom: -16px; z-index: 2; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 -20px -16px; padding: 10px 20px 16px; background: var(--cream); }
+.foot::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 18px; background: linear-gradient(#fff6e300, var(--cream)); pointer-events: none; }
+.x-close { position: sticky; top: -12px; z-index: 3; align-self: flex-end; display: grid; place-items: center; width: 44px; height: 44px; flex: none; margin: -12px -10px -46px 0; border-radius: 50%; background: var(--cream); }
+.x-close svg { width: 22px; fill: none; stroke: #23333a; stroke-width: 2.500; stroke-linecap: round; }
 dialog::backdrop { background: #0b2833b8; }
 dialog h2 { font: 700 28px/1.1 var(--serif); text-align: center; }
 dialog p { align-self: stretch; }

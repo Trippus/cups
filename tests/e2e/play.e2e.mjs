@@ -163,3 +163,26 @@ test('a wrong cross is what the hint speaks of, and it offers to remove it', asy
   await run("$('#sayDo').click()");
   assert.equal((await marks())[t.cups[2]], 0);
 });
+
+test('a cup hidden under a cross of one\'s own: the game says which cloth misses it, and goes on when the cross is gone', async () => {
+  await withBest(null);
+  const said = () => run("return $('#sayText').textContent");
+  const last = await run(`const t = game().table; $('#mark').click(); A.tap(t.cups[5]); $('#mark').click(); return t.cups[5];`);
+  assert.doesNotMatch(await said(), /mangler en kop/);
+  await run('game().table.cups.slice(0, 5).forEach((c) => A.tap(c))');
+  assert.match(await said(), /^Den .+ dug mangler en kop.*Et af dine kryds skjuler koppen/);
+  assert.equal(await run('return !!game()'), true);
+  await run(`A.tap(${last})`);
+  assert.doesNotMatch(await said(), /mangler en kop/);
+  await run(`A.tap(${last})`);
+  await sleep(2700);
+  assert.equal(await run("return $('#won').open"), true);
+});
+
+test('the counter tells how many cups are found, and a spill does not count', async () => {
+  await withBest(null);
+  const count = () => run("return $('#found').textContent");
+  assert.equal(await count(), '0 af 6');
+  await run('const t = game().table; A.tap(t.cloth.findIndex((_, c) => !t.cups.includes(c))); t.cups.slice(0, 5).forEach((c) => A.tap(c))');
+  assert.equal(await count(), '5 af 6');
+});

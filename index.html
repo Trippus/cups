@@ -68,7 +68,7 @@
   <main id="game" hidden>
     <header>
       <button id="back" type="button" aria-label="Til forsiden"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="top"><h2 id="title"></h2><div id="hearts" role="img"></div><p id="clock"><span id="time"></span><span id="best"></span></p></div>
+      <div class="top"><h2 id="title"></h2><div class="status"><div id="hearts" role="img"></div><p id="found"></p></div><p id="clock"><span id="time"></span><span id="best"></span></p></div>
       <button id="menuGame" type="button" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </header>
     <div class="table"><div id="board" role="group" aria-label="Bordet"></div></div>
@@ -81,6 +81,7 @@
   </main>
 
   <dialog id="rules" aria-labelledby="rulesT">
+    <button class="x-close" type="button" data-close aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="rulesT">Sådan spiller du</h2>
     <p>Gæsterne venter på kaffe. Der står én kop på hver dug, men du skal selv regne ud hvor.</p>
     <div class="examples" id="examples"></div>
@@ -88,10 +89,11 @@
     <p><b>Stryg</b> hen over felter for at krydse dem af, eller slå <b>Kryds</b> til og tryk.</p>
     <p><b>Et godt trick:</b> Rører et felt alle de felter, en dug har tilbage, kan der ikke stå en kop på det.</p>
     <p>Du behøver aldrig at gætte. Går du i stå, forklarer <b>Tip</b> det næste skridt.</p>
-    <button class="primary" type="button" data-close>Så skænker vi</button>
+    <div class="foot"><button class="primary" type="button" data-close>Så skænker vi</button></div>
   </dialog>
 
   <dialog id="menu" aria-labelledby="menuT">
+    <button class="x-close" type="button" data-close aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="menuT">Menu</h2>
     <label class="switch"><span>Autokryds<small>Kryds felter af, når en fundet kop udelukker dem</small></span><input id="auto" type="checkbox"></label>
     <label class="switch"><span>Mønstrede duge<small>Gør dugene lettere at skelne, hvis farverne ligner hinanden</small></span><input id="weave" type="checkbox"></label>
@@ -101,8 +103,8 @@
     <table id="stats"></table>
     <p id="days"></p>
     <div class="links"><button id="howMenu" class="link" type="button">Sådan spiller du</button><button id="reset" class="link" type="button">Nulstil statistik</button></div>
-    <button class="primary" type="button" data-close>Luk</button>
     <p class="small"><span id="number"></span> <a href="privacy.html">Privatlivspolitik</a></p>
+    <div class="foot"><button class="primary" type="button" data-close>Luk</button></div>
   </dialog>
 
   <dialog id="won" aria-labelledby="wonT">
@@ -110,15 +112,15 @@
     <h2 id="wonT">Der er kaffe til alle!</h2>
     <div id="record"></div>
     <p id="wonText"></p>
-    <button id="again" class="primary" type="button">Næste bord</button>
-    <button id="toHome" class="link" type="button">Til forsiden</button>
+    <div class="foot"><button id="again" class="primary" type="button">Næste bord</button>
+    <button id="toHome" class="link" type="button">Til forsiden</button></div>
   </dialog>
 
   <dialog id="ask" aria-labelledby="askT">
     <h2 id="askT"></h2>
     <p id="askText"></p>
-    <button id="askYes" class="primary" type="button"></button>
-    <button class="link" type="button" id="askNo"></button>
+    <div class="foot"><button id="askYes" class="primary" type="button"></button>
+    <button class="link" type="button" id="askNo"></button></div>
   </dialog>
 
   <!-- Placeholder for a full-screen ad between games (AdMob interstitial later) -->

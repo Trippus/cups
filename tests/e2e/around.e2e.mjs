@@ -113,3 +113,11 @@ test('what was saved by the prototype is carried over', async () => {
   assert.deepEqual(await run('return [A.state.stats.cups, A.state.stats.easy.best, A.state.stats.daily.streak]'), [3, 50000, 1]);
   assert.match(await run("return $('#shelfText').textContent"), /^3 kopper/);
 });
+
+test('a phone whose sound fails can still finish a table', async () => {
+  await g.fresh(TAUGHT, '?bord=5&niveau=easy');
+  await run(`A.Sound.unlock(); AudioContext.prototype.createOscillator = () => { throw new Error('no sound'); };
+    const t = game().table; A.tap(t.cloth.findIndex((_, c) => !t.cups.includes(c))); t.cups.forEach((c) => A.tap(c));`);
+  await sleep(2700);
+  assert.equal(await run("return $('#won').open"), true);
+});

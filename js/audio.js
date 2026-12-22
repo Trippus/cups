@@ -34,6 +34,9 @@ export const Sound = {
   },
   play(name) {
     if (!this.on || !ctx) return;
+    try { this.make(name); } catch { /* a sound that fails must never stop the game */ }
+  },
+  make(name) {
     const t = ctx.currentTime + 0.01;
     if (name === 'pour') glug(t, 0.32, 620, 0.05);
     if (name === 'spill') { glug(t, 0.4, 420, 0.07); tone(t + 0.42, 150, 0.16, 0.13, 'triangle'); }

@@ -1,4 +1,4 @@
-import { EMPTY, CROSS, CUP, SPILT, makeTable, clash, isSolved, hint } from './cups.js';
+import { EMPTY, CROSS, CUP, SPILT, makeTable, clash, isSolved, hint, units } from './cups.js';
 import { CLOTHS, clothsSvg } from './cloth.js';
 import { Sound } from './audio.js';
 import { Music } from './music.js';
@@ -83,17 +83,21 @@ function home() {
   $('shelfText').textContent = stats.cups ? `${stats.cups} ${stats.cups === 1 ? 'kop' : 'kopper'} på hylden` : 'Hvert bord, der får kaffe, giver en kop til hylden';
 }
 
+let answered = true;
 function ask(title, text, yes, then, no = 'Nej, spil videre', otherwise = () => {}) {
   $('askT').textContent = title;
   $('askText').textContent = text;
   $('askYes').textContent = yes;
-  $('askYes').onclick = () => { $('ask').close(); then(); };
+  answered = false;
+  $('askYes').onclick = () => { answered = true; $('ask').close(); then(); };
   $('askNo').textContent = no;
-  $('askNo').onclick = () => { $('ask').close(); otherwise(); };
+  $('askNo').onclick = () => { answered = true; $('ask').close(); otherwise(); };
   $('ask').showModal();
 }
 
 $('ask').addEventListener('cancel', (e) => { e.preventDefault(); $('askNo').click(); });
+// A phone's back key may close a dialog without asking first. That counts as the quiet answer.
+$('ask').addEventListener('close', () => { if (!answered) { answered = true; $('askNo').onclick(); } });
 
 const fresh = (table, daily, again = false) => ({ table, again, helped: false, marks: Array(table.n ** 2).fill(EMPTY), past: [], ms: 0, daily, lives: LIVES });
 
@@ -103,7 +107,7 @@ function start(level, daily = false, number = 0) {
     const seed = daily ? d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() : number || 1 + Math.floor(Math.random() * 1e6);
     busy = true;
     since = 0;
-    if (visited) await Ads.interstitial();
+    if (visited) await Ads.interstitial().catch(() => {}); // no ad may stand in the way of the next table
     $('home').hidden = true;
     $('game').hidden = false;
     $('title').textContent = 'Lægger duge på …';
@@ -125,6 +129,7 @@ function play() {
   since = 0;
   shown = null;
   crossing = false;
+  warned = false;
   visited = true;
   if (!game.counted) save.stats[game.table.level].played++;
   game.counted = true;
@@ -170,6 +175,8 @@ function draw() {
   $('undo').disabled = !game.past.length;
   $('mark').setAttribute('aria-pressed', crossing);
   $('hearts').innerHTML = Array.from({ length: LIVES }, (_, i) => `<svg class="${i < game.lives ? '' : 'gone'}" viewBox="0 0 24 24"><path d="M12 21C5 16 2 12 2 8a5 5 0 0110-2 5 5 0 0110 2c0 4-3 8-10 13z"/></svg>`).join('');
+  $('found').innerHTML = `${cupSvg()}<span>${cupsOnBoard().length} af ${n}</span>`;
+  $('found').setAttribute('aria-label', `${cupsOnBoard().length} af ${n} kopper fundet`);
   $('hearts').setAttribute('aria-label', `${game.lives} hjerter tilbage`);
 }
 
@@ -211,11 +218,24 @@ function pour(c, hit) {
   setTimeout(() => el.remove(), hit ? 750 : 1900);
 }
 
+// A cloth, row or column with every square crossed off and no cup: one of the player's own crosses
+// hides it. Without a word the table would just stand there. Which cross it is stays for Tip to say.
+let warned = false;
+function lookForHidden() {
+  const { rows, cols, cloths } = units(game.table);
+  const full = [...cloths, ...rows, ...cols].find((u) => u.cells.every((c) =>
+    game.marks[c] === CROSS || game.marks[c] === SPILT || (game.marks[c] === EMPTY && save.auto && blockers(c).length)));
+  if (full) say(`${big(nameOf(full))} mangler en kop, men alle felter er krydset af. Et af dine kryds skjuler koppen.`);
+  else if (warned) say('');
+  warned = !!full;
+}
+
 function changed() {
   dropHint();
   draw();
   store();
   if (isSolved(game.table, game.marks)) win();
+  else lookForHidden();
 }
 
 // A tap looks for a cup. An empty cell costs a heart, so a cross protects its cell: tapping it
@@ -274,12 +294,13 @@ const cellAt = (e) => {
 $('board').addEventListener('pointerdown', (e) => {
   Sound.unlock();
   const c = cellAt(e);
-  if (busy || c === null || stroke || e.button) return;
+  if (busy || !game || c === null || e.button) return;
+  if (stroke && $('board').hasPointerCapture(stroke.id)) return; // a second finger; a lost stroke is dropped
   stroke = { id: e.pointerId, first: c, last: c, moved: false };
   $('board').setPointerCapture(e.pointerId);
 });
 $('board').addEventListener('pointermove', (e) => {
-  if (stroke?.id !== e.pointerId) return;
+  if (stroke?.id !== e.pointerId || !game) return;
   const c = cellAt(e);
   if (c === null || c === stroke.last) return;
   const paint = (x) => {
@@ -302,13 +323,13 @@ $('board').addEventListener('pointerup', (e) => {
   if (stroke?.id !== e.pointerId) return;
   const s = stroke;
   stroke = null;
-  if (s.moved) store();
+  if (s.moved) { store(); lookForHidden(); }
   else tap(s.first);
 });
 $('board').addEventListener('pointercancel', () => { stroke = null; });
 $('board').addEventListener('click', (e) => {
   const c = e.target.closest('.cell');
-  if (c && !e.detail && !busy) tap(Number(c.dataset.c)); // from the keyboard
+  if (c && !e.detail && !busy && game) tap(Number(c.dataset.c)); // from the keyboard
 });
 $('board').addEventListener('keydown', (e) => {
   const c = Number(document.activeElement.dataset.c), n = game.table.n;
@@ -346,7 +367,7 @@ function explain(h) {
 }
 
 function tip() {
-  if (busy) return;
+  if (busy || !game) return;
   Sound.unlock();
   const h = hint(game.table, game.marks);
   if (!h) return;
@@ -420,7 +441,10 @@ function win() {
   }, 2400);
 }
 $('won').addEventListener('cancel', (e) => { e.preventDefault(); $('toHome').click(); });
-$('won').addEventListener('close', () => Ads.hideBanner());
+$('won').addEventListener('close', () => {
+  Ads.hideBanner();
+  if (!game && !busy) home(); // closed by the phone's back key, without a choice
+});
 
 // ---------- rules ----------
 
@@ -477,6 +501,11 @@ $('reset').onclick = () => {
 // ---------- buttons ----------
 
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+// a tap beside the rules or the menu puts them away
+for (const d of [$('rules'), $('menu')]) d.addEventListener('click', (e) => {
+  const box = d.getBoundingClientRect();
+  if (e.target === d && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) d.close();
+});
 for (const b of document.querySelectorAll('[data-level]')) b.onclick = () => start(b.dataset.level);
 $('daily').onclick = () => (game?.daily === today() ? play() : start('medium', true));
 $('resume').onclick = play;
@@ -487,7 +516,7 @@ $('back').onclick = () => { if (!busy) home(); };
 $('toHome').onclick = () => { $('won').close(); home(); };
 $('tip').onclick = tip;
 $('undo').onclick = () => {
-  if (busy || !game.past.length) return;
+  if (busy || !game?.past.length) return;
   // only crosses can be undone: a cell that has been looked at stays known
   const now = game.marks.join('');
   while (game.past.length && game.marks.join('') === now) {

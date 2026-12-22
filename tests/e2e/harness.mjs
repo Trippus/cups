@@ -25,11 +25,11 @@ export async function startGame() {
     page,
     base,
     // Opens the game with clean storage, optionally seeded with a saved game (an object).
-    async fresh(saved = null, query = '') {
-      await page.open(base + 'privacy.html', PHONE);
+    async fresh(saved = null, query = '', view = PHONE) {
+      await page.open(base + 'privacy.html', view);
       await page.eval(`localStorage.clear(); ${saved ? `localStorage.setItem('cups.v1', ${JSON.stringify(JSON.stringify(saved))});` : ''}`);
       page.errors.length = 0;
-      await page.open(base + query, PHONE);
+      await page.open(base + query, view);
       await sleep(300);
     },
     async reload() {
