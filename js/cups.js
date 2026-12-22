@@ -10,7 +10,7 @@ export const EMPTY = 0, CROSS = 1, CUP = 2, SPILT = 3;
 export const LEVELS = {
   easy: { n: 6, min: 1, max: 1 },
   medium: { n: 8, min: 2, max: 2 },
-  hard: { n: 9, min: 3, max: 4 },
+  hard: { n: 9, min: 3, max: 3 },
 };
 
 export function rng(seed) {
@@ -94,7 +94,7 @@ function* choose(list, k, from = 0) {
 
 // The next piece of reasoning, simplest first, or null. `open` says which cells may still hold a
 // cup and `cups` which do. The answer has either `place` (a cell) or `cross` (cells), the `rank`
-// of the reasoning (1 easy to 4 hard), and `from`/`to`: the units it speaks of.
+// of the reasoning (1 easy, 2 medium, 3 hard; 4 and 5 are never needed on a table we lay), and `from`/`to`: the units it speaks of.
 export function step(table, open, cups) {
   const { rows, cols, cloths } = table.units ??= units(table);
   const free = (list) => list
@@ -124,13 +124,20 @@ export function step(table, open, cups) {
   const one = sets(1);
   if (one) return one;
 
-  // a cup here would leave some unit with nowhere to put its own
-  for (const u of [...all].sort((a, b) => a.open.length - b.open.length)) {
-    if (!u.open.length) continue;
-    const cross = open.flatMap((o, c) => (o && !u.open.includes(c) && u.open.every((x) => clash(table, x, c)) ? [c] : []));
-    if (cross.length) return { kind: 'touch', rank: 2, cross, from: [u], to: [] };
-  }
-  return sets(2) || sets(3);
+  // A cup here would leave a unit with nowhere to put its own. It can be seen on the table when the
+  // cell touches every square the unit has left (`touch`). When some are ruled out along a row or a
+  // cloth instead, one has to try it in the head, which feels like guessing (`trial`).
+  const touching = (a, b) => Math.abs(line.row(a) - line.row(b)) < 2 && Math.abs(line.col(a) - line.col(b)) < 2;
+  const starve = (list, kind, rank, rules) => {
+    for (const u of [...list].sort((a, b) => a.open.length - b.open.length)) {
+      if (!u.open.length) continue;
+      const cross = open.flatMap((o, c) => (o && !u.open.includes(c) && u.open.every((x) => rules(x, c)) ? [c] : []));
+      if (cross.length) return { kind, rank, cross, from: [u], to: [], left: u.open.length };
+    }
+    return null;
+  };
+  return starve(K, 'touch', 2, touching) || sets(2) || starve([...R, ...C], 'touch', 3, touching)
+    || sets(3) || starve(all, 'trial', 5, (x, c) => clash(table, x, c));
 }
 
 // Solves by reasoning alone: the hardest rank needed, or 0 when the reasoning runs dry.

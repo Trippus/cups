@@ -318,10 +318,15 @@ function explain(h) {
   if (h.kind === 'wrongCup') return h.clear.length > 1 ? 'Disse kopper står ikke rigtigt.' : 'Denne kop står ikke rigtigt.';
   if (h.kind === 'wrongCross') return h.clear.length > 1 ? 'Her har du krydset steder af, hvor der skal stå en kop.' : 'Her har du et kryds, hvor der skal stå en kop.';
   if (h.kind === 'single') return `Der er kun ét sted tilbage ${at(h.from)}. Dér står koppen.`;
-  if (h.kind === 'touch') return `Stod der en kop her, var der ikke plads til en ${at(h.from)}.`;
+  if (h.kind === 'touch') {
+    const [one] = h.from, many = h.cross.length > 1;
+    return `${big(nameOf(one))} har kun ${h.left} felter tilbage. ${many ? 'De markerede felter' : 'Det markerede felt'} rører ${h.left === 2 ? 'dem begge' : 'dem alle'}, så der kan ikke stå en kop.`;
+  }
+  // only on tables laid before the tables were made to do without it
+  if (h.kind === 'trial') return `Stod der en kop her, var der ikke plads til en ${at(h.from)}.`;
   const rest = `Så kan der ikke stå en kop på ${h.cross.length > 1 ? 'de markerede felter' : 'det markerede felt'}.`;
   if (h.from.length === 1) return `Koppen ${at(h.from)} skal stå ${at(h.to)}. ${rest}`;
-  return `${big(group(h.from))} bruger alle kopperne ${at(h.to)}. ${rest}`;
+  return `${big(group(h.from))} har kun plads ${at(h.to)}. De tager ${h.to.length === 2 ? 'begge' : 'alle'} kopper dér. ${rest}`;
 }
 
 function tip() {
