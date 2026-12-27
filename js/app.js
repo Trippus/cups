@@ -94,7 +94,7 @@ function home() {
   if (game) $('resume').textContent = `Fortsæt: ${game.daily ? 'dagens bord' : NAMES[game.table.level]}`;
   const { stats } = save, done = stats.daily.last === today(), days = streak();
   $('dailyName').textContent = done ? 'Dagens bord har fået kaffe ✓' : 'Dagens bord';
-  $('dailyNote').textContent = done ? [stats.daily.ms && `Din tid: ${short(stats.daily.ms)}`, days > 1 && `${days} dage i træk`].filter(Boolean).join(' · ') || 'Der er et nyt i morgen' : 'Ét nyt bord hver dag, det samme for alle';
+  $('dailyNote').textContent = done ? [stats.daily.ms && `Din tid: ${short(stats.daily.ms)}`, days > 1 && `${days} dage i træk`].filter(Boolean).join(' · ') || 'Der er et nyt i morgen' : 'Mellem · nyt hver dag, ens for alle';
   $('daily').disabled = done;
   $('daily').hidden = !!game?.daily && !done;
   $('shelf').innerHTML = stats.shelf.slice(-10).map((i) => cupSvg('', `--china:${CHINA[i]}`)).join('');
