@@ -91,7 +91,7 @@ test('the hints alone solve the table and cost no hearts', async () => {
   assert.equal(r.stats.flawless, 1);
 });
 
-test('finding all cups wins, counts in the statistics and puts a cup on the shelf', async () => {
+test('finding all cups wins, and counts in the statistics', async () => {
   await open();
   for (const c of t.cups) await g.tap(c);
   await sleep(2700);
@@ -100,8 +100,6 @@ test('finding all cups wins, counts in the statistics and puts a cup on the shel
   assert.equal(r.game, null);
   assert.deepEqual([r.s.played, r.s.won, r.s.flawless, r.cups], [1, 1, 1, 1]);
   assert.match(r.text, /ikke en dråbe/);
-  await run("$('#toHome').click()");
-  assert.match(await run("return $('#shelfText').textContent"), /^1 kop /);
 });
 
 // Wins the open table in `ms` and tells what the player sees.

@@ -10,7 +10,7 @@ afterEach(() => assert.deepEqual(g.page.errors, [], 'no errors in the browser co
 
 const run = (js) => g.page.eval(DOM + js);
 
-const start = async (level) => { await run(`$('[data-level=${level}]').click(); await wait(100); for (let i = 0; i < 100 && !game(); i++) await wait(50); await wait(100);`); };
+const start = async (level) => { await run(`$('[data-level=${level}]').click(); $('#one').click(); await wait(100); for (let i = 0; i < 100 && !game(); i++) await wait(50); await wait(100);`); };
 
 for (const [name, width, height] of [['a small phone', 320, 568], ['a phone', 390, 844], ['a phone on its side', 740, 360], ['a tablet', 820, 1180], ['a tablet on its side', 1180, 820]]) {
   test(`everything fits on ${name}`, async () => {
@@ -28,7 +28,7 @@ for (const [name, width, height] of [['a small phone', 320, 568], ['a phone', 39
 for (const [name, width, height] of [['a small phone', 320, 568], ['a phone on its side', 740, 360]]) {
   test(`the practice table fits on ${name}`, async () => {
     await g.fresh(null, '', { width, height, deviceScaleFactor: 1, mobile: true });
-    await run("$('[data-level=easy]').click(); await wait(300)");
+    await run("$('[data-level=easy]').click(); $('#one').click(); await wait(300)");
     assert.deepEqual(await run(`const box = (s) => { const b = $(s).getBoundingClientRect(); return [b.left, b.top, innerWidth - b.right, innerHeight - b.bottom].every((v) => v >= -0.5); };
       return ['#board', '#say', '#skip', '#back'].map(box);`), [true, true, true, true]);
   });

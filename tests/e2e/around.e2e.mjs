@@ -10,13 +10,13 @@ afterEach(() => assert.deepEqual(g.page.errors, [], 'no errors in the browser co
 
 const run = (js) => g.page.eval(DOM + js);
 
-const start = async (level) => { await run(`$('[data-level=${level}]').click(); await wait(100); for (let i = 0; i < 100 && !game(); i++) await wait(50); await wait(100);`); };
+const start = async (level) => { await run(`$('[data-level=${level}]').click(); $('#one').click(); await wait(100); for (let i = 0; i < 100 && !game(); i++) await wait(50); await wait(100);`); };
 const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 test('the front page opens, and the first table is the practice table, played hand in hand', async () => {
   await g.fresh();
   assert.equal(await run("return !$('#home').hidden && $('#resume').hidden"), true);
-  await run("$('[data-level=medium]').click(); await wait(200)");
+  await run("$('[data-level=medium]').click(); $('#one').click(); await wait(200)");
   const said = () => run("return $('#sayText').textContent");
   const cup = () => run("return $('#found').textContent");
   assert.equal(await run("return $('#title').textContent"), 'Øvebord');
@@ -43,9 +43,9 @@ test('the front page opens, and the first table is the practice table, played ha
 
 test('the practice table can be skipped, left, and found again under the rules', async () => {
   await g.fresh();
-  await run("$('[data-level=easy]').click(); await wait(100); $('#back').click()");
+  await run("$('[data-level=easy]').click(); $('#one').click(); await wait(100); $('#back').click()");
   assert.equal(await run("return $('#home').hidden"), false);
-  await run("$('[data-level=easy]').click(); await wait(100); $('#skip').click(); for (let i = 0; i < 60 && !game(); i++) await wait(50)");
+  await run("$('[data-level=easy]').click(); $('#one').click(); await wait(100); $('#skip').click(); for (let i = 0; i < 60 && !game(); i++) await wait(50)");
   const seed = await run('return game().table.seed');
   await run("A.tap(game().table.cups[0]); $('#menuGame').click(); $('#howMenu').click(); $('#practise').click(); await wait(100)");
   assert.equal(await run("return $('#title').textContent"), 'Øvebord');
@@ -65,7 +65,7 @@ test('a table is there again after closing the game', async () => {
   await run("A.tap(game().table.cups[0])");
   const before = await run('return JSON.stringify([game().table, game().marks, game().lives])');
   await g.reload();
-  assert.match(await run("return $('#resume').textContent"), /Fortsæt: Mellem/);
+  assert.match(await run("return $('#resume').textContent"), /Fortsæt: bordet, mellem/);
   await run("$('#resume').click()");
   assert.equal(await run('return JSON.stringify([game().table, game().marks, game().lives])'), before);
 });
@@ -73,23 +73,23 @@ test('a table is there again after closing the game', async () => {
 test('a new table asks before clearing the one in play', async () => {
   await g.fresh(TAUGHT);
   await start('easy');
-  const seed = await run("A.tap(game().table.cups[0]); $('#back').click(); $('[data-level=easy]').click(); return game().table.seed");
+  const seed = await run("A.tap(game().table.cups[0]); $('#back').click(); $('[data-level=easy]').click(); $('#one').click(); return game().table.seed");
   assert.equal(await run("return $('#ask').open"), true);
   await run("$('#askNo').click()");
   assert.equal(await run('return game().table.seed'), seed);
-  await run("$('[data-level=hard]').click(); $('#askYes').click(); await wait(100); for (let i = 0; i < 100 && game().table.level !== 'hard'; i++) await wait(50);");
+  await run("$('[data-level=hard]').click(); $('#one').click(); $('#askYes').click(); await wait(100); for (let i = 0; i < 100 && game().table.level !== 'hard'; i++) await wait(50);");
   assert.equal(await run('return game().table.level'), 'hard');
 });
 
 test('the daily table comes from the date, is marked done and keeps the streak', async () => {
   const blank = { played: 0, won: 0, flawless: 0, best: null };
   await g.fresh({ ...TAUGHT, stats: { easy: blank, medium: blank, hard: blank, cups: 0, shelf: [], daily: { last: day(1), streak: 4, best: 4 } } });
-  await run("$('#daily').click(); for (let i = 0; i < 100 && !game(); i++) await wait(50);");
+  await run("$('[data-level=medium]').click(); $('#daily').click(); for (let i = 0; i < 100 && !game(); i++) await wait(50);");
   const d = new Date();
   assert.equal(await run('return game().table.seed'), d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
   await run("for (const c of [...game().table.cups]) A.tap(c); await wait(2700); $('#toHome').click();");
   assert.deepEqual(await run('const { ms, ...rest } = A.state.stats.daily; return rest'), { last: day(), streak: 5, best: 5 });
-  assert.match(await run("return $('#daily').textContent"), /kaffe ✓Din tid: \d+:\d\d · 5 dage i træk/);
+  assert.match(await run("return $('#daily').textContent"), /holdt ✓Din tid: \d+:\d\d · 5 dage i træk/);
   assert.equal(await run("return $('#daily').disabled"), true);
   assert.equal(await run("return getComputedStyle($('#daily')).backgroundColor"), 'rgba(0, 0, 0, 0)', 'it no longer looks like a button');
 });
@@ -125,7 +125,7 @@ test('the music waits for the first table, and stops from the menu', async () =>
   await g.mouse('mouseReleased', { x: 5, y: 300 });
   await sleep(300);
   assert.equal(await run('return A.Music.playing'), false, 'a touch on the front page starts nothing');
-  const easy = await run("const b = $('[data-level=easy]').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }");
+  const easy = await run("const b = $('#one').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }");
   await g.mouse('mousePressed', easy);
   await g.mouse('mouseReleased', easy);
   await sleep(800);
@@ -147,7 +147,6 @@ test('statistics can be reset, after asking, and the table in play stays', async
 test('what was saved by the prototype is carried over', async () => {
   await g.fresh({ taught: 2, won: { easy: 2, medium: 1, hard: 0 }, best: { easy: 50000 }, shelf: [1, 2, 3], daily: day(), auto: true, sound: true, game: null });
   assert.deepEqual(await run('return [A.state.stats.cups, A.state.stats.easy.best, A.state.stats.daily.streak]'), [3, 50000, 1]);
-  assert.match(await run("return $('#shelfText').textContent"), /^3 kopper/);
 });
 
 test('a phone whose sound fails can still finish a table', async () => {
@@ -201,7 +200,36 @@ test('leaving the game for another app pauses it, once and only at a table', asy
 test('a save from before the extra hard level still opens, and gets a row for it', async () => {
   const s = { played: 3, won: 2, flawless: 1, best: 61000 };
   await g.fresh({ ...TAUGHT, stats: { easy: s, medium: s, hard: s, cups: 6, shelf: [1], daily: { last: '', streak: 0, best: 0 } } });
-  await run("$('[data-level=extra]').click(); await wait(400)");
+  await run("$('[data-level=extra]').click(); $('#one').click(); await wait(400)");
   assert.deepEqual(await run('return [game().table.level, A.state.stats.extra.played, A.state.stats.easy.won]'), ['extra', 1, 2]);
   assert.equal(await run("$('#menuGame').click(); return $('#stats').rows.length"), 5);
+});
+
+test('the level is chosen first and remembered, and each kind of game keeps its own records', async () => {
+  await g.fresh(TAUGHT);
+  assert.equal(await run("return $('[data-level=easy]').getAttribute('aria-pressed')"), 'true');
+  await run("$('[data-level=hard]').click()");
+  assert.equal(await run('return game()'), null, 'choosing a level starts nothing');
+  await g.reload();
+  assert.deepEqual(await run("return [$('[data-level=hard]').getAttribute('aria-pressed'), $('#one span').textContent]"), ['true', '9 kopper']);
+  await run("$('[data-level=easy]').click(); $('#daily').click(); for (let i = 0; i < 60 && !game(); i++) await wait(50); game().ms = 90000; game().table.cups.slice().forEach((c) => A.tap(c));");
+  await sleep(2700);
+  await run("$('#toHome').click()");
+  const s = await run('return A.state.stats');
+  assert.ok(s.dailies.easy.best >= 90000);
+  assert.deepEqual([s.easy.best, s.rounds.easy.best, s.dailies.medium.best, s.daily.streak], [null, null, null, 1]);
+  assert.equal(await run("return $('#daily').disabled"), true);
+  await run("$('[data-level=medium]').click()");
+  assert.equal(await run("return $('#daily').disabled"), false, 'there is one for each level');
+  await run("$('#daily').click(); for (let i = 0; i < 60 && !game(); i++) await wait(50); game().table.cups.slice().forEach((c) => A.tap(c));");
+  await sleep(2700);
+  assert.equal(await run('return A.state.stats.daily.streak'), 1, 'two on one day is still one day');
+  assert.match(await run("$('#toHome').click(); $('#menuHome').click(); return $('#stats').textContent"), /Let––1:3\d/);
+});
+
+test('the table of the day from before the levels counts as Mellem', async () => {
+  const s = { played: 1, won: 1, flawless: 1, best: 61000 };
+  await g.fresh({ ...TAUGHT, stats: { easy: s, medium: s, hard: s, cups: 3, shelf: [1], daily: { last: day(), streak: 2, best: 2, ms: 75000 } } });
+  await run("$('[data-level=medium]').click()");
+  assert.match(await run("return $('#daily').textContent"), /holdt ✓Din tid: 1:15 · 2 dage/);
 });

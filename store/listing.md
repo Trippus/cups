@@ -9,7 +9,7 @@ Check the counts with `npm run check-listing`.
 Kaffepause – Logikspil
 
 ### Kort beskrivelse
-Find kopperne: én på hver dug. Et roligt logikspil med tip og dagens bord.
+Find kopperne: én på hver dug. Et roligt logikspil med tip og nyt bord hver dag.
 
 ### Fuld beskrivelse
 Kaffepause er et hyggeligt logikspil, hvor du går rundt med kanden og skænker kaffe til caféens gæster. Perfekt til en lille pause, i toget eller i sofaen.
@@ -22,8 +22,11 @@ Der står én kop på hver dug, i hver række og i hver kolonne, og kopperne rø
 • Alle borde har præcis én løsning og kan løses uden at gætte
 • Masser af nye borde
 
-★ Dagens bord
-• Et nyt bord hver dag – det samme for alle
+☕☕ Sønderjysk kaffebord
+• Fem borde i træk med tre hjerter i alt og én samlet tid
+
+★ Dagens kaffepause
+• Et nyt bord hver dag på hver sværhedsgrad – det samme for alle
 • Se, hvor mange dage i træk du kan klare det
 
 ✓ Hjælp, når du vil have den
@@ -36,8 +39,7 @@ Der står én kop på hver dug, i hver række og i hver kolonne, og kopperne rø
 • Tre hjerter til hvert bord og ingen nedtælling
 • Pause når som helst – uret står stille, og bordet gemmes væk
 • Rolige farver, og mønstrede duge som valg, hvis farver er svære at skelne
-• Saml en ny kop til hylden, hver gang et bord har fået kaffe
-• Slå din egen rekord på hver sværhedsgrad
+• Slå din egen rekord på hver sværhedsgrad og i hver slags spil
 • Spillet gemmes automatisk – fortsæt, hvor du slap
 • Virker uden internet
 
@@ -65,8 +67,11 @@ There is one cup on every tablecloth, in every row and in every column, and no t
 • Every table has exactly one solution and can be solved without guessing
 • Plenty of new tables
 
+☕☕ Coffee round
+• Five tables in a row with three hearts in all and one clock
+
 ★ Table of the day
-• A new table every day – the same for everyone
+• A new table every day on each level – the same for everyone
 • See how many days in a row you can do
 
 ✓ Help when you want it
@@ -79,8 +84,7 @@ There is one cup on every tablecloth, in every row and in every column, and no t
 • Three hearts for every table and no countdown
 • Pause whenever you like – the clock stops and the table is put away
 • Calm colours, with patterned cloths as an option if colours are hard to tell apart
-• A new cup for your shelf each time you finish a table
-• Beat your own record on each level
+• Beat your own record on each level and in each kind of game
 • Your game is saved automatically – carry on where you left off
 • Works offline
 

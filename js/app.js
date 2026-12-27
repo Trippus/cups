@@ -9,11 +9,16 @@ const KEY = 'cups.v1';
 const LIVES = 3;
 const NAMES = { easy: 'Let', medium: 'Mellem', hard: 'Svær', extra: 'Ekstra svær' };
 const LEVEL_IDS = Object.keys(NAMES);
+const TABLES = 5; // at a coffee table round (Sønderjysk kaffebord)
+const roundLevel = (level, at) => level; // the level of table number `at`: the same all the way, for now
+const CUPS = { easy: 6, medium: 8, hard: 9, extra: 9 };
+const GOLD = '#f2bd3d';
 const CHINA = ['#f7ecd6', '#f6b5ae', '#f8df8b', '#a9dcb0', '#afcff5', '#f8c38d', '#d3bdee', '#9fe0dc'];
 
 const blank = () => ({ played: 0, won: 0, flawless: 0, best: null });
-const blankStats = () => ({ ...Object.fromEntries(LEVEL_IDS.map((l) => [l, blank()])), cups: 0, shelf: [], daily: { last: '', streak: 0, best: 0 } });
-const save = { game: null, stats: blankStats(), auto: true, sound: true, music: true, weave: false, taught: 0 };
+const perLevel = (make) => Object.fromEntries(LEVEL_IDS.map((l) => [l, make()]));
+const blankStats = () => ({ ...perLevel(blank), rounds: perLevel(blank), dailies: perLevel(() => ({ last: '', ms: 0, best: null })), cups: 0, daily: { last: '', streak: 0, best: 0 } });
+const save = { game: null, stats: blankStats(), auto: true, sound: true, music: true, weave: false, taught: 0, level: 'easy' };
 try {
   const old = JSON.parse(localStorage.getItem(KEY) || '{}');
   // the prototype kept its few numbers directly in the save
@@ -21,11 +26,14 @@ try {
     old.stats = blankStats();
     for (const l of LEVEL_IDS) Object.assign(old.stats[l], { played: old.won[l] || 0, won: old.won[l] || 0, best: old.best?.[l] ?? null });
     old.stats.cups = LEVEL_IDS.reduce((sum, l) => sum + (old.won[l] || 0), 0);
-    old.stats.shelf = old.shelf || [];
     if (old.daily) old.stats.daily = { last: old.daily, streak: 1, best: 1 };
   }
   for (const key of Object.keys(save)) if (key in old) save[key] = old[key];
-  save.stats = { ...blankStats(), ...save.stats }; // a level may be newer than the save
+  const { stats } = save;
+  save.stats = { ...blankStats(), ...stats }; // a level may be newer than the save
+  // there used to be one table of the day, always Mellem
+  if (stats.daily?.last && !stats.dailies) Object.assign(save.stats.dailies.medium, { last: stats.daily.last, ms: stats.daily.ms || 0 });
+  if (!NAMES[save.level]) save.level = 'easy';
 } catch { /* start fresh */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
 
@@ -66,17 +74,21 @@ function pause() {
   tick();
   store();
   showTime();
-  $('pauseTime').textContent = short(game.ms);
+  $('pauseTime').textContent = short(spent(game));
 }
 addEventListener('pagehide', () => { tick(); store(); });
 
 // The time and the record to beat. A record is only for a table solved on one's own: not with Tip,
 // and not on a second try, when some of the cups are known.
-const counts = (g) => !g.helped && !g.again;
+const counts = (g) => !g.helped && !g.again && !g.round?.helped;
+// In a round the clock goes on from table to table.
+const spent = (g) => (g.round?.ms || 0) + g.ms;
+// Each kind of game has its own records, one for each level.
+const recordsFor = (g) => { const { level } = g.table, s = save.stats; return g.round ? s.rounds[level] : g.daily ? s.dailies[level] : s[level]; };
 function showTime() {
   if (!game || game.guide || $('game').hidden) return;
-  const { best } = save.stats[game.table.level];
-  $('time').textContent = short(game.ms + (since ? Date.now() - since : 0));
+  const { best } = recordsFor(game);
+  $('time').textContent = short(spent(game) + (since ? Date.now() - since : 0));
   $('best').textContent = !counts(game) ? 'uden for rekord' : best === null ? '' : `rekord ${short(best)}`;
 }
 setInterval(showTime, 500);
@@ -91,14 +103,22 @@ function home() {
   $('home').hidden = false;
   since = 0;
   $('resume').hidden = !game;
-  if (game) $('resume').textContent = `Fortsæt: ${game.daily ? 'dagens bord' : NAMES[game.table.level]}`;
-  const { stats } = save, done = stats.daily.last === today(), days = streak();
-  $('dailyName').textContent = done ? 'Dagens bord har fået kaffe ✓' : 'Dagens bord';
-  $('dailyNote').textContent = done ? [stats.daily.ms && `Din tid: ${short(stats.daily.ms)}`, days > 1 && `${days} dage i træk`].filter(Boolean).join(' · ') || 'Der er et nyt i morgen' : 'Mellem · nyt hver dag, ens for alle';
+  if (game) $('resume').textContent = `Fortsæt: ${game.round ? `kaffebord ${game.round.at + 1} af ${TABLES}` : game.daily ? 'dagens kaffepause' : 'bordet'}, ${NAMES[game.table.level].toLowerCase()}`;
+  showGames();
+}
+
+// The three kinds of game at the chosen level, each with its record.
+function showGames() {
+  const { level, stats } = save, day = stats.dailies[level], done = day.last === today(), days = streak();
+  for (const b of document.querySelectorAll('[data-level]')) b.setAttribute('aria-pressed', b.dataset.level === level);
+  const note = (id, ...parts) => { $(id).querySelector('span').textContent = parts.filter(Boolean).join(' · '); };
+  const best = (s) => s.best !== null && `rekord ${short(s.best)}`;
+  note('one', `${CUPS[level]} kopper`, best(stats[level]));
+  note('round', `${TABLES} borde`, `${LIVES} hjerter i alt`, best(stats.rounds[level]));
+  if (done) note('daily', day.ms && `Din tid: ${short(day.ms)}`, days > 1 && `${days} dage i træk`, !day.ms && 'Der er et nyt i morgen');
+  else note('daily', 'Nyt hver dag, ens for alle');
+  $('daily').querySelector('b').textContent = done ? 'Dagens kaffepause er holdt ✓' : 'Dagens kaffepause';
   $('daily').disabled = done;
-  $('daily').hidden = !!game?.daily && !done;
-  $('shelf').innerHTML = stats.shelf.slice(-10).map((i) => cupSvg('', `--china:${CHINA[i]}`)).join('');
-  $('shelfText').textContent = stats.cups ? `${stats.cups} ${stats.cups === 1 ? 'kop' : 'kopper'} på hylden` : 'Hvert bord, der får kaffe, giver en kop til hylden';
 }
 
 let answered = true;
@@ -120,8 +140,8 @@ $('ask').addEventListener('close', () => { if (!answered) { answered = true; $('
 
 const fresh = (table, daily, again = false) => ({ table, again, helped: false, marks: Array(table.n ** 2).fill(EMPTY), past: [], ms: 0, daily, lives: LIVES });
 
-function start(level, daily = false, number = 0) {
-  if (save.taught !== 2) return guide(() => start(level, daily, number), daily ? 'Spil dagens bord' : `Spil ${NAMES[level]}`);
+function start(level, daily = false, number = 0, round = null) {
+  if (save.taught !== 2) return guide(() => start(level, daily, number, round), round ? 'Til kaffebordet' : daily ? 'Til dagens kaffepause' : `Spil ${NAMES[level]}`);
   const go = async () => {
     const d = new Date();
     const seed = daily ? d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() : number || 1 + Math.floor(Math.random() * 1e6);
@@ -137,11 +157,13 @@ function start(level, daily = false, number = 0) {
     setTimeout(() => {
       const table = makeTable(seed, level);
       game = save.game = fresh(table, daily ? today() : '');
+      if (round) { game.round = round; save.stats.rounds[level].played++; }
       busy = false;
       play();
     }, 40);
   };
-  if (game?.marks.some(Boolean)) ask('Et nyt bord?', 'Så rydder vi bordet, du er i gang med.', 'Ja, nyt bord', go);
+  if (game?.round && (game.round.at || game.marks.some(Boolean))) ask('Stop kaffebordet?', 'Så slutter det kaffebord, du er i gang med.', 'Ja, stop det', go, 'Nej, bliv ved');
+  else if (game?.marks.some(Boolean)) ask('Et nyt bord?', 'Så rydder vi bordet, du er i gang med.', 'Ja, nyt bord', go);
   else go();
 }
 
@@ -151,11 +173,11 @@ function play() {
   crossing = false;
   warned = false;
   visited = true;
-  if (!game.counted) save.stats[game.table.level].played++;
+  if (!game.counted && !game.round) save.stats[game.table.level].played++;
   game.counted = true;
   $('home').hidden = true;
   $('game').hidden = false;
-  $('title').textContent = game.daily ? 'Dagens bord' : NAMES[game.table.level];
+  $('title').textContent = game.round ? `Bord ${game.round.at + 1} af ${TABLES}` : game.daily ? 'Dagens kaffepause' : NAMES[game.table.level];
   layBoard();
   draw();
   tick();
@@ -296,6 +318,7 @@ function tap(c) {
 
 // The same table again with full hearts, now or later from the front page.
 function lose() {
+  if (game.round) return endRound();
   busy = true;
   since = 0;
   game = save.game = fresh(game.table, game.daily, true);
@@ -413,7 +436,7 @@ function tip() {
 // ---------- the table is laid ----------
 
 // The time beside the record, as two bars: the shorter, the better.
-function showRecord(level, ms, before, valid) {
+function showRecord(where, ms, before, valid) {
   const beat = valid && before !== null && ms < before, first = valid && before === null;
   $('wonT').textContent = beat ? 'Ny rekord!' : 'Der er kaffe til alle!';
   $('won').classList.toggle('beat', beat);
@@ -422,48 +445,111 @@ function showRecord(level, ms, before, valid) {
   const most = Math.max(ms, before ?? 0), gap = Math.max(1, Math.round(Math.abs(ms - before) / 1000)) * 1000;
   const bar = (label, t, cls) => `<div class="bar ${cls}"><span>${label}</span><i><b style="width:${Math.max(4, (t / most) * 100)}%"></b></i><span>${short(t)}</span></div>`;
   $('record').innerHTML = first
-    ? `<p><strong>${short(ms)}</strong> er din første rekord på ${NAMES[level]}. Den skal du slå næste gang.</p>`
+    ? `<p><strong>${short(ms)}</strong> er din første rekord ${where}. Den skal du slå næste gang.</p>`
     : bar('Nu', ms, 'now') + bar(beat ? 'Før' : 'Rekord', before, '')
-      + `<p>${beat ? `${clock(gap)} hurtigere end før på ${NAMES[level]}` : ms === before ? 'Præcis din rekord' : `${clock(gap)} fra din rekord på ${NAMES[level]}`}</p>`;
+      + `<p>${beat ? `${clock(gap)} hurtigere end før ${where}` : ms === before ? 'Præcis din rekord' : `${clock(gap)} fra din rekord ${where}`}</p>`;
 }
 
-function win() {
-  tick();
-  busy = true;
-  since = 0;
-  const { table, ms, daily, lives, again } = game, { level } = table, { stats } = save, mine = stats[level], flawless = lives === LIVES;
-  const china = Math.floor(Math.random() * CHINA.length), before = mine.best, valid = counts(game), record = valid && (before === null || ms < before);
-  mine.won++;
-  if (flawless) mine.flawless++;
-  if (record) mine.best = ms;
-  stats.cups++;
-  stats.shelf = [...stats.shelf, china].slice(-10);
-  if (daily && stats.daily.last !== daily) {
-    const d = stats.daily;
-    d.streak = d.last === dayName(1) ? d.streak + 1 : 1;
-    d.best = Math.max(d.best, d.streak);
-    d.last = daily;
-    d.ms = ms;
-  }
-  save.game = game = null;
-  store();
-  say('');
+// All the cups hop, and then what comes next.
+function celebrate(table, then) {
   const board = $('board');
   table.cups.forEach((c, i) => board.children[c].style.setProperty('--d', `${i * 0.13}s`));
   board.classList.add('party');
   Sound.play('won');
   $('undo').disabled = true;
-  setTimeout(() => {
-    busy = false;
+  setTimeout(() => { busy = false; then(); }, 2400);
+}
+
+function win() {
+  if (game.round) return winRoundTable();
+  tick();
+  busy = true;
+  since = 0;
+  const { table, ms, daily, lives, again } = game, { level } = table, { stats } = save, mine = stats[level], records = recordsFor(game), flawless = lives === LIVES;
+  const china = Math.floor(Math.random() * CHINA.length), before = records.best, valid = counts(game), record = valid && (before === null || ms < before);
+  mine.won++;
+  if (flawless) mine.flawless++;
+  if (record) records.best = ms;
+  if (daily) Object.assign(records, { last: daily, ms });
+  stats.cups++;
+  if (daily && stats.daily.last !== daily) {
+    const d = stats.daily;
+    d.streak = d.last === dayName(1) ? d.streak + 1 : 1;
+    d.best = Math.max(d.best, d.streak);
+    d.last = daily;
+  }
+  save.game = game = null;
+  store();
+  say('');
+  celebrate(table, () => {
     $('won').querySelector('.cup').style.setProperty('--china', CHINA[china]);
-    showRecord(level, ms, before, valid);
+    showRecord(daily ? `i dagens kaffepause, ${NAMES[level].toLowerCase()}` : `på ${NAMES[level]}`, ms, before, valid);
     if (record && before !== null) Sound.play('record');
     const days = daily ? streak() : 0;
-    $('wonText').textContent = [!valid && `Bordet tog ${clock(ms)} ${again ? 'Et nyt forsøg på samme bord tæller ikke som rekord.' : 'Med tip tæller tiden ikke som rekord.'}`, flawless && 'Du spildte ikke en dråbe.', days > 1 && `Du har klaret dagens bord ${days} dage i træk.`, 'Du får en ny kop til hylden.'].filter(Boolean).join(' ');
+    $('wonText').textContent = [!valid && `Bordet tog ${clock(ms)} ${again ? 'Et nyt forsøg på samme bord tæller ikke som rekord.' : 'Med tip tæller tiden ikke som rekord.'}`, flawless && 'Du spildte ikke en dråbe.', days > 1 && `Du har klaret dagens kaffepause ${days} dage i træk.`].filter(Boolean).join(' ');
+    $('again').textContent = 'Næste bord';
     $('again').onclick = () => { $('won').close(); start(level); };
     $('won').showModal();
     Ads.showBanner();
-  }, 2400);
+  });
+}
+
+// ---------- the coffee round ----------
+
+// Five tables in a row with one set of hearts and one clock. The hearts left and the time so far
+// travel with the game, so a round can be put away and taken up like any other table.
+const startRound = (level = save.level) => start(roundLevel(level, 0), false, 0, { at: 0, ms: 0, helped: false });
+const heartsLeft = (n) => (n === 1 ? 'ét hjerte' : `${n} hjerter`);
+
+function winRoundTable() {
+  tick();
+  busy = true;
+  since = 0;
+  const { table, lives, round, helped } = game, ms = spent(game), next = round.at + 1, valid = counts(game);
+  if (next < TABLES) {
+    say('');
+    celebrate(table, () => {
+      game = save.game = fresh(makeTable(1 + Math.floor(Math.random() * 1e6), roundLevel(table.level, next)), '');
+      Object.assign(game, { lives, round: { at: next, ms, helped: round.helped || helped } });
+      store();
+      ask(`${next} af ${TABLES} borde klaret`, `Du har ${heartsLeft(lives)} tilbage, og uret står stille på ${short(ms)}.`, 'Næste bord', play, 'Hold pause på forsiden', home);
+    });
+    return;
+  }
+  const mine = recordsFor(game), before = mine.best, record = valid && (before === null || ms < before), flawless = lives === LIVES;
+  const china = flawless ? GOLD : CHINA[Math.floor(Math.random() * CHINA.length)];
+  mine.won++;
+  if (flawless) mine.flawless++;
+  if (record) mine.best = ms;
+  save.game = game = null;
+  store();
+  say('');
+  celebrate(table, () => {
+    $('won').querySelector('.cup').style.setProperty('--china', china);
+    showRecord(`ved kaffebordet på ${NAMES[table.level]}`, ms, before, valid);
+    if ($('wonT').textContent !== 'Ny rekord!') $('wonT').textContent = 'Hele kaffebordet er klaret!';
+    if (record && before !== null) Sound.play('record');
+    $('wonText').textContent = [!valid && `Kaffebordet tog ${clock(ms)} Med tip tæller tiden ikke som rekord.`, flawless ? 'Du spildte ikke en dråbe ved fem borde. Det giver en guldkop!' : `Du havde ${heartsLeft(lives)} tilbage.`].filter(Boolean).join(' ');
+    $('again').textContent = 'Et kaffebord til';
+    $('again').onclick = () => { $('won').close(); startRound(table.level); };
+    $('won').showModal();
+    Ads.showBanner();
+  });
+}
+
+// The third spill ends the round, however far it got.
+function endRound() {
+  tick();
+  busy = true;
+  since = 0;
+  const { at } = game.round, { level } = game.table, ms = spent(game);
+  save.game = game = null;
+  store();
+  say('');
+  setTimeout(() => {
+    busy = false;
+    ask('Kanden er tom', `Du hældte ved siden af tre gange. ${at ? `Du nåede ${at} af ${TABLES} borde på ${short(ms)}.` : 'Det første bord drillede.'}`, 'Prøv et nyt kaffebord', () => startRound(level), 'Til forsiden', home);
+  }, 1800);
 }
 $('won').addEventListener('cancel', (e) => { e.preventDefault(); $('toHome').click(); });
 $('won').addEventListener('close', () => {
@@ -579,9 +665,10 @@ $('practise').onclick = () => {
 
 function menu() {
   const { stats } = save;
-  $('stats').innerHTML = '<tr><th scope="col">Niveau</th><th scope="col">Spillet</th><th scope="col">Klaret</th><th scope="col">Uden spild</th><th scope="col">Rekord</th></tr>'
-    + LEVEL_IDS.map((l) => { const s = stats[l]; return `<tr><th scope="row">${NAMES[l]}</th><td>${s.played}</td><td>${s.won}</td><td>${s.flawless}</td><td>${s.best === null ? '–' : short(s.best)}</td></tr>`; }).join('');
-  $('days').textContent = `Dagens bord: ${streak()} i træk, bedst ${stats.daily.best}`;
+  const time = (s) => `<td>${s.best === null ? '–' : short(s.best)}</td>`;
+  $('stats').innerHTML = '<tr><th scope="col">Niveau</th><th scope="col">Enkelt bord</th><th scope="col">Kaffebord</th><th scope="col">Dagens</th></tr>'
+    + LEVEL_IDS.map((l) => `<tr><th scope="row">${NAMES[l]}</th>${[stats[l], stats.rounds[l], stats.dailies[l]].map(time).join('')}</tr>`).join('');
+  $('days').textContent = `Dagens kaffepause: ${streak()} dage i træk, bedst ${stats.daily.best}`;
   $('number').textContent = game ? `Bord nr. ${game.table.seed}, ${NAMES[game.table.level].toLowerCase()}` : '';
   for (const key of ['auto', 'weave', 'sound', 'music']) $(key).checked = save[key];
   if (!$('menu').open) {
@@ -602,7 +689,7 @@ for (const key of ['auto', 'weave', 'sound', 'music']) $(key).onchange = () => {
 };
 $('reset').onclick = () => {
   $('menu').close();
-  ask('Nulstil statistik?', 'Tallene og kopperne på hylden forsvinder. Bordet, du er i gang med, bliver stående.', 'Ja, nulstil', () => {
+  ask('Nulstil rekorder?', 'Alle dine rekorder forsvinder. Bordet, du er i gang med, bliver stående.', 'Ja, nulstil', () => {
     save.stats = blankStats();
     store();
     if (!$('home').hidden) home();
@@ -618,9 +705,11 @@ for (const d of [$('rules'), $('menu')]) d.addEventListener('click', (e) => {
   const box = d.getBoundingClientRect();
   if (e.target === d && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) d.close();
 });
-for (const b of document.querySelectorAll('[data-level]')) b.onclick = () => start(b.dataset.level);
-$('daily').onclick = () => (game?.daily === today() ? play() : start('medium', true));
+for (const b of document.querySelectorAll('[data-level]')) b.onclick = () => { save.level = b.dataset.level; store(); showGames(); };
+$('one').onclick = () => start(save.level);
+$('daily').onclick = () => (game?.daily === today() && game.table.level === save.level ? play() : start(save.level, true));
 $('resume').onclick = play;
+$('round').onclick = () => startRound();
 $('how').onclick = rules;
 $('howMenu').onclick = () => { $('menu').close(); rules(); };
 $('menuHome').onclick = $('menuGame').onclick = () => { if (!busy) menu(); };

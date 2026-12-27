@@ -54,15 +54,18 @@
     <div class="name"><h1>Kaffepause</h1><p>Find kopperne, og skænk kaffe til alle</p></div>
     <div class="hero" aria-hidden="true"><svg class="steam"><use href="#steam"/></svg><svg class="cup"><use href="#cup"/></svg></div>
     <button id="resume" class="primary" type="button" hidden></button>
-    <button id="daily" class="plain" type="button"><b id="dailyName"></b><span id="dailyNote"></span></button>
-    <div class="levels" role="group" aria-label="Nyt bord">
-      <button type="button" data-level="easy"><b>Let</b><span>6 kopper</span></button>
-      <button type="button" data-level="medium"><b>Mellem</b><span>8 kopper</span></button>
-      <button type="button" data-level="hard"><b>Svær</b><span>9 kopper</span></button>
-      <button type="button" data-level="extra"><b>Ekstra svær</b><span>9 kopper, mere at tænke over</span></button>
+    <div class="levels" role="group" aria-label="Sværhedsgrad">
+      <button type="button" data-level="easy">Let</button>
+      <button type="button" data-level="medium">Mellem</button>
+      <button type="button" data-level="hard">Svær</button>
+      <button type="button" data-level="extra">Ekstra svær</button>
+    </div>
+    <div class="games">
+      <button id="one" type="button"><b>Et enkelt bord</b><span></span></button>
+      <button id="round" type="button"><b>Sønderjysk kaffebord</b><span></span></button>
+      <button id="daily" type="button"><b>Dagens kaffepause</b><span></span></button>
     </div>
     <div class="links"><button id="how" class="link" type="button">Sådan spiller du</button><button id="menuHome" class="link" type="button">Menu</button></div>
-    <div class="shelf"><div id="shelf" aria-hidden="true"></div><p id="shelfText"></p></div>
     <p class="brand"><img src="assets/logo.svg" alt="" width="30" height="30"> et spil fra <b>Trippus Games</b></p>
   </main>
 
@@ -110,10 +113,10 @@
     <label class="switch"><span>Mønstrede duge<small>Gør dugene lettere at skelne, hvis farverne ligner hinanden</small></span><input id="weave" type="checkbox"></label>
     <label class="switch"><span>Lyd</span><input id="sound" type="checkbox"></label>
     <label class="switch"><span>Musik</span><input id="music" type="checkbox"></label>
-    <h3>Statistik</h3>
+    <h3>Dine rekorder</h3>
     <table id="stats"></table>
     <p id="days"></p>
-    <div class="links"><button id="howMenu" class="link" type="button">Sådan spiller du</button><button id="reset" class="link" type="button">Nulstil statistik</button></div>
+    <div class="links"><button id="howMenu" class="link" type="button">Sådan spiller du</button><button id="reset" class="link" type="button">Nulstil rekorder</button></div>
     <p class="small"><span id="number"></span> <a href="privacy.html">Privatlivspolitik</a></p>
     <div class="foot"><button class="primary" type="button" data-close>Luk</button></div>
   </dialog>

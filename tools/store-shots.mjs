@@ -13,13 +13,13 @@ const BANNER = { width: 1024, height: 500, deviceScaleFactor: 1, mobile: false }
 const wait = (ms) => `await new Promise(r => setTimeout(r, ${ms}));`;
 
 const STATS = JSON.stringify({
-  taught: 2,
+  taught: 2, level: 'medium',
   stats: {
     easy: { played: 14, won: 14, flawless: 11, best: 48000 },
     medium: { played: 22, won: 19, flawless: 9, best: 171000 },
     hard: { played: 9, won: 6, flawless: 2, best: 402000 },
     extra: { played: 3, won: 2, flawless: 0, best: 903000 },
-    cups: 39, shelf: [1, 4, 0, 3, 5, 2, 7, 1, 6, 3], daily: { last: '', streak: 0, best: 11 },
+    cups: 39, rounds: { easy: { played: 9, won: 7, flawless: 3, best: 251000 }, medium: { played: 6, won: 4, flawless: 1, best: 702000 }, hard: { played: 2, won: 1, flawless: 0, best: 2290000 }, extra: { played: 0, won: 0, flawless: 0, best: null } }, dailies: { easy: { last: '', ms: 0, best: 49000 }, medium: { last: '', ms: 0, best: 146000 }, hard: { last: '', ms: 0, best: 431000 }, extra: { last: '', ms: 0, best: null } }, daily: { last: '', streak: 0, best: 11 },
   },
 });
 // A table in progress: some cups found, a few crosses of the player's own.
