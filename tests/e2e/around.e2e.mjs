@@ -121,3 +121,43 @@ test('a phone whose sound fails can still finish a table', async () => {
   await sleep(2700);
   assert.equal(await run("return $('#won').open"), true);
 });
+
+const covered = () => run("return ['.cell', '.cloths', '#sayText'].map((s) => getComputedStyle($(s === '#sayText' ? s : '#board ' + s)).visibility).every((v) => v === 'hidden')");
+
+test('a pause stops the clock and puts the table away; going on brings both back', async () => {
+  await g.fresh(TAUGHT, '?bord=5&niveau=easy');
+  await run("A.tap(game().table.cups[0]); $('#tip').click(); $('#hold').click()");
+  assert.equal(await covered(), true);
+  const before = await run('return game().ms');
+  await sleep(1200);
+  assert.equal(await run("$('#goOn').click(); return game().ms"), before);
+  assert.equal(await covered(), false);
+  await sleep(1100);
+  await run("$('#hold').click()");
+  const gone = await run('return game().ms') - before;
+  assert.ok(gone >= 1000 && gone < 2500, `${gone} ms`);
+  await run("$('#pauseHome').click()");
+  assert.deepEqual(await run("return [$('#home').hidden, $('#resume').hidden, $('#pause').open]"), [false, false, false]);
+});
+
+test('the menu, the rules and a question put the table away as well, and stop the clock', async () => {
+  await g.fresh(TAUGHT, '?bord=5&niveau=easy');
+  for (const open of ["$('#menuGame').click()", "$('#howMenu').click()", "$('#rules [data-close]').click(); $('#menuGame').click(); $('#reset').click()"]) {
+    await run(open);
+    assert.equal(await covered(), true, open);
+    const before = await run('return game().ms');
+    await sleep(700);
+    await run("dispatchEvent(new Event('visibilitychange'))");
+    assert.equal(await run('return game().ms'), before, open);
+  }
+});
+
+test('leaving the game for another app pauses it, once and only at a table', async () => {
+  await g.fresh(TAUGHT);
+  const away = (yes) => run(`Object.defineProperty(document, 'hidden', { configurable: true, value: ${yes} }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); return $('#pause').open`);
+  assert.equal(await away(true), false);
+  await away(false);
+  await g.fresh(TAUGHT, '?bord=5&niveau=easy');
+  assert.equal(await away(true), true);
+  assert.equal(await away(false), true);
+});

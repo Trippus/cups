@@ -34,6 +34,7 @@ Der står én kop på hver dug, i hver række og i hver kolonne, og kopperne rø
 
 ♥ Lavet med omtanke
 • Tre hjerter til hvert bord og ingen nedtælling
+• Pause når som helst – uret står stille, og bordet gemmes væk
 • Rolige farver, og mønstrede duge som valg, hvis farver er svære at skelne
 • Saml en ny kop til hylden, hver gang et bord har fået kaffe
 • Slå din egen rekord på hver sværhedsgrad
@@ -76,6 +77,7 @@ There is one cup on every tablecloth, in every row and in every column, and no t
 
 ♥ Made with care
 • Three hearts for every table and no countdown
+• Pause whenever you like – the clock stops and the table is put away
 • Calm colours, with patterned cloths as an option if colours are hard to tell apart
 • A new cup for your shelf each time you finish a table
 • Beat your own record on each level

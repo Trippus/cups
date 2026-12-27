@@ -49,9 +49,24 @@ const clock = (ms) => { const s = Math.round(ms / 1000), m = Math.floor(s / 60);
 
 function tick() {
   if (since && game) game.ms += Date.now() - since;
-  since = !$('game').hidden && !document.hidden && !busy ? Date.now() : 0;
+  since = !$('game').hidden && !document.hidden && !busy && !document.querySelector('dialog[open]') ? Date.now() : 0;
 }
-addEventListener('visibilitychange', () => { tick(); store(); });
+addEventListener('visibilitychange', () => {
+  tick();
+  store();
+  if (document.hidden) pause(); // it is still on when the player comes back
+});
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => { if (game) tick(); });
+
+// A pause puts the table away too (see the style sheet).
+function pause() {
+  if (busy || !game || $('game').hidden || document.querySelector('dialog[open]')) return;
+  $('pause').showModal();
+  tick();
+  store();
+  showTime();
+  $('pauseTime').textContent = short(game.ms);
+}
 addEventListener('pagehide', () => { tick(); store(); });
 
 // The time and the record to beat. A record is only for a table solved on one's own: not with Tip,
@@ -93,6 +108,7 @@ function ask(title, text, yes, then, no = 'Nej, spil videre', otherwise = () => 
   $('askNo').textContent = no;
   $('askNo').onclick = () => { answered = true; $('ask').close(); otherwise(); };
   $('ask').showModal();
+  tick();
 }
 
 $('ask').addEventListener('cancel', (e) => { e.preventDefault(); $('askNo').click(); });
@@ -457,6 +473,7 @@ $('examples').innerHTML = EXAMPLES.map(([text, cloth, cups, crosses]) => `<div><
   `<div class="cell">${cups.includes(c) ? cupSvg() : crosses.includes(c) ? crossSvg() : ''}</div>`).join('')}${clothsSvg(3, cloth)}</div>${text}</div>`).join('');
 function rules() {
   $('rules').showModal();
+  tick();
   $('rules').scrollTop = 0;
 }
 $('rules').addEventListener('close', () => { save.taught = 2; store(); });
@@ -471,13 +488,11 @@ function menu() {
   $('number').textContent = game ? `Bord nr. ${game.table.seed}, ${NAMES[game.table.level].toLowerCase()}` : '';
   for (const key of ['auto', 'weave', 'sound', 'music']) $(key).checked = save[key];
   if (!$('menu').open) {
-    tick();
-    since = 0;
     $('menu').showModal();
+    tick();
     $('menu').scrollTop = 0;
   }
 }
-$('menu').addEventListener('close', () => { if (game) tick(); });
 for (const key of ['auto', 'weave', 'sound', 'music']) $(key).onchange = () => {
   save[key] = $(key).checked;
   store();
@@ -514,6 +529,8 @@ $('howMenu').onclick = () => { $('menu').close(); rules(); };
 $('menuHome').onclick = $('menuGame').onclick = () => { if (!busy) menu(); };
 $('back').onclick = () => { if (!busy) home(); };
 $('toHome').onclick = () => { $('won').close(); home(); };
+$('hold').onclick = pause;
+$('pauseHome').onclick = () => { $('pause').close(); home(); };
 $('tip').onclick = tip;
 $('undo').onclick = () => {
   if (busy || !game?.past.length) return;
