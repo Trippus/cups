@@ -16,8 +16,8 @@ Kaffepause er et hyggeligt logikspil, hvor du går rundt med kanden og skænker 
 
 Der står én kop på hver dug, i hver række og i hver kolonne, og kopperne rører aldrig hinanden. Regn ud, hvor de står, og tryk for at skænke. Er der ingen kop, hælder du ved siden af og mister et hjerte.
 
-☕ Tre sværhedsgrader
-• Let med 6 kopper, Mellem med 8 og Svær med 9
+☕ Fire sværhedsgrader
+• Let med 6 kopper, Mellem med 8 og Svær med 9 – og Ekstra svær, når du vil have noget at tænke over
 • Sværhedsgraden bestemmes af, hvordan man skal tænke, ikke kun af bordets størrelse
 • Alle borde har præcis én løsning og kan løses uden at gætte
 • Masser af nye borde
@@ -59,8 +59,8 @@ Coffee Break is a cosy logic puzzle where you go round with the pot and pour cof
 
 There is one cup on every tablecloth, in every row and in every column, and no two cups ever touch. Work out where they are and tap to pour. If there is no cup, you spill the coffee and lose a heart.
 
-☕ Three levels
-• Easy with 6 cups, Medium with 8 and Hard with 9
+☕ Four levels
+• Easy with 6 cups, Medium with 8 and Hard with 9 – and Extra hard when you want to think
 • Levels are set by the reasoning a table needs, not only by its size
 • Every table has exactly one solution and can be solved without guessing
 • Plenty of new tables

@@ -3,6 +3,7 @@
 //
 // Every table is solved by step() alone, the same reasoning the hints explain. So no table needs
 // a guess, and a table that step() can finish has only one solution.
+import { EXTRA } from './extra.js';
 
 // CROSS is the player's own mark, SPILT a cell that was tried and proved empty.
 export const EMPTY = 0, CROSS = 1, CUP = 2, SPILT = 3;
@@ -11,6 +12,7 @@ export const LEVELS = {
   easy: { n: 6, min: 1, max: 1 },
   medium: { n: 8, min: 2, max: 2 },
   hard: { n: 9, min: 3, max: 3 },
+  extra: { n: 9, min: 4, max: 4 }, // chosen beforehand, see extra.js
 };
 
 export function rng(seed) {
@@ -94,7 +96,7 @@ function* choose(list, k, from = 0) {
 
 // The next piece of reasoning, simplest first, or null. `open` says which cells may still hold a
 // cup and `cups` which do. The answer has either `place` (a cell) or `cross` (cells), the `rank`
-// of the reasoning (1 easy, 2 medium, 3 hard; 4 and 5 are never needed on a table we lay), and `from`/`to`: the units it speaks of.
+// of the reasoning (1 easy, 2 medium, 3 hard, 4 extra hard; 5 is never needed on a table we lay), and `from`/`to`: the units it speaks of.
 export function step(table, open, cups) {
   const { rows, cols, cloths } = table.units ??= units(table);
   const free = (list) => list
@@ -201,7 +203,24 @@ function layCloths(n, cols, rand) {
 }
 
 // The same seed and level always give the same table.
+// An extra hard table: one of the chosen ones, turned or mirrored, with its cloths in new colours.
+function chosen(seed) {
+  const rand = rng(seed), { n } = LEVELS.extra, text = EXTRA[Math.floor(rand() * EXTRA.length)];
+  const turn = Math.floor(rand() * 4), mirror = rand() < 0.5, names = shuffle([...Array(n).keys()], rand);
+  const move = (c) => {
+    let row = Math.floor(c / n), col = c % n;
+    if (mirror) col = n - 1 - col;
+    for (let i = 0; i < turn; i++) [row, col] = [col, n - 1 - row];
+    return row * n + col;
+  };
+  const cloth = Array(n * n);
+  for (let c = 0; c < n * n; c++) cloth[move(c)] = names[text[c]];
+  const cups = [...text.slice(n * n)].map((col, row) => move(row * n + Number(col))).sort((a, b) => a - b);
+  return { n, cloth, cups, seed, level: 'extra', rank: LEVELS.extra.max };
+}
+
 export function makeTable(seed, level) {
+  if (level === 'extra') return chosen(seed);
   const { n, min, max } = LEVELS[level], rand = rng(seed);
   for (;;) {
     const cols = placeCups(n, rand);

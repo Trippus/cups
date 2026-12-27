@@ -31,7 +31,16 @@ http
     }
     try {
       const data = await readFile(file);
-      res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+      const head = { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', 'accept-ranges': 'bytes' };
+      // music is asked for in pieces, as from the real site
+      const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+      if (part && Number(part[1]) < data.length) {
+        const from = Number(part[1]), to = Math.min(part[2] ? Number(part[2]) : Infinity, data.length - 1);
+        res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${data.length}`, 'content-length': to - from + 1 });
+        res.end(data.subarray(from, to + 1));
+        return;
+      }
+      res.writeHead(200, { ...head, 'content-length': data.length });
       res.end(data);
     } catch {
       res.writeHead(404).end('Not found');

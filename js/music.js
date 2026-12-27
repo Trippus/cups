@@ -10,7 +10,7 @@
 import { Sound } from './audio.js';
 
 const TRACK = 'assets/music/theme.mp3';
-const VOLUME = 0.3; // the track is loud; this puts it under the sounds
+const VOLUME = 0.1; // the track is loud: its peaks end a little under the sound of a cup
 const OVERLAP = 4; // seconds of fade-out at the track's end
 let music = null; // { out, decks: [{ el, gain }], at: the deck playing, on }
 
@@ -29,8 +29,10 @@ export const Music = {
       music ??= setUp(ctx);
       if (music.on) return;
       music.on = true;
-      ramp(music.out, VOLUME, 2);
-      music.decks[music.at].el.play().catch(() => (music.on = false));
+      ramp(music.out, VOLUME, 5);
+      const { el } = music.decks[music.at];
+      if (el.error) el.load(); // it could not be fetched last time: try again
+      el.play().catch(() => (music.on = false));
     } catch {
       /* no music: the game works fine without it */
     }

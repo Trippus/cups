@@ -54,11 +54,12 @@
     <div class="name"><h1>Kaffepause</h1><p>Find kopperne, og skænk kaffe til alle</p></div>
     <div class="hero" aria-hidden="true"><svg class="steam"><use href="#steam"/></svg><svg class="cup"><use href="#cup"/></svg></div>
     <button id="resume" class="primary" type="button" hidden></button>
-    <button id="daily" class="plain" type="button"></button>
+    <button id="daily" class="plain" type="button"><b id="dailyName"></b><span id="dailyNote"></span></button>
     <div class="levels" role="group" aria-label="Nyt bord">
       <button type="button" data-level="easy"><b>Let</b><span>6 kopper</span></button>
       <button type="button" data-level="medium"><b>Mellem</b><span>8 kopper</span></button>
       <button type="button" data-level="hard"><b>Svær</b><span>9 kopper</span></button>
+      <button type="button" data-level="extra"><b>Ekstra svær</b><span>9 kopper, mere at tænke over</span></button>
     </div>
     <div class="links"><button id="how" class="link" type="button">Sådan spiller du</button><button id="menuHome" class="link" type="button">Menu</button></div>
     <div class="shelf"><div id="shelf" aria-hidden="true"></div><p id="shelfText"></p></div>
@@ -78,6 +79,7 @@
       <button id="mark" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Kryds</button>
       <button id="tip" type="button"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.500 15a6.500 6.500 0 117 0z"/></svg>Tip</button>
     </nav>
+    <button id="skip" class="link" type="button">Spring øvebordet over</button>
   </main>
 
   <dialog id="pause" aria-labelledby="pauseT">
@@ -97,7 +99,8 @@
     <p><b>Stryg</b> hen over felter for at krydse dem af, eller slå <b>Kryds</b> til og tryk.</p>
     <p><b>Et godt trick:</b> Rører et felt alle de felter, en dug har tilbage, kan der ikke stå en kop på det.</p>
     <p>Du behøver aldrig at gætte. Går du i stå, forklarer <b>Tip</b> det næste skridt.</p>
-    <div class="foot"><button class="primary" type="button" data-close>Så skænker vi</button></div>
+    <div class="foot"><button class="primary" type="button" data-close>Så skænker vi</button>
+    <button id="practise" class="link" type="button">Prøv et øvebord</button></div>
   </dialog>
 
   <dialog id="menu" aria-labelledby="menuT">

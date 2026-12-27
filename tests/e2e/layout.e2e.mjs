@@ -24,3 +24,12 @@ for (const [name, width, height] of [['a small phone', 320, 568], ['a phone', 39
     assert.ok(r.cell >= 26, `squares are ${r.cell} px`);
   });
 }
+
+for (const [name, width, height] of [['a small phone', 320, 568], ['a phone on its side', 740, 360]]) {
+  test(`the practice table fits on ${name}`, async () => {
+    await g.fresh(null, '', { width, height, deviceScaleFactor: 1, mobile: true });
+    await run("$('[data-level=easy]').click(); await wait(300)");
+    assert.deepEqual(await run(`const box = (s) => { const b = $(s).getBoundingClientRect(); return [b.left, b.top, innerWidth - b.right, innerHeight - b.bottom].every((v) => v >= -0.5); };
+      return ['#board', '#say', '#skip', '#back'].map(box);`), [true, true, true, true]);
+  });
+}

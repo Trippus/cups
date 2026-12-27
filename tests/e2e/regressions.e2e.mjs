@@ -14,7 +14,7 @@ const run = (js) => g.page.eval(DOM + js);
 
 
 test('regression suite loads the game', async () => {
-  assert.equal(await run('return document.querySelectorAll("[data-level]").length'), 3);
+  assert.equal(await run('return document.querySelectorAll("[data-level]").length'), 4);
 });
 
 const at = (view, state, q) => g.fresh(state, q, view);
@@ -25,7 +25,8 @@ const cells = 'const t = __cups.state.game.table, cups = [...t.cups], free = t.c
 test('BUG-001: the way out of every dialog is on the screen without scrolling', async () => {
   for (const [width, height] of [[360, 560], [320, 480], [780, 360]]) {
     const size = { width, height, deviceScaleFactor: 1, mobile: true };
-    await at(size, { taught: 0 }, '?bord=5&niveau=easy');
+    await at(size, TAUGHT, '?bord=5&niveau=easy');
+    await run("document.getElementById('menuGame').click(); document.getElementById('howMenu').click()");
     await sleep(300);
     assert.equal(await run("return document.getElementById('rules').open"), true);
     for (const sel of ['#rules .foot [data-close]', '#rules .x-close']) assert.ok(await seen(sel), `${sel} at ${width}x${height}`);
@@ -39,7 +40,8 @@ test('BUG-001: the way out of every dialog is on the screen without scrolling', 
 });
 
 test('BUG-001: a tap beside the rules closes them, a tap on them does not', async () => {
-  await at(undefined, { taught: 0 }, '?bord=5&niveau=easy');
+  await at(undefined, TAUGHT, '?bord=5&niveau=easy');
+  await run("document.getElementById('menuGame').click(); document.getElementById('howMenu').click()");
   await sleep(300);
   const click = (x, y) => run(`document.elementFromPoint(${x}, ${y}).dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: ${x}, clientY: ${y} })); return document.getElementById('rules').open`);
   assert.equal(await click(195, 422), true);

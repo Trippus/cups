@@ -7,7 +7,7 @@ import { Ads } from './ads.js';
 const $ = (id) => document.getElementById(id);
 const KEY = 'cups.v1';
 const LIVES = 3;
-const NAMES = { easy: 'Let', medium: 'Mellem', hard: 'Svær' };
+const NAMES = { easy: 'Let', medium: 'Mellem', hard: 'Svær', extra: 'Ekstra svær' };
 const LEVEL_IDS = Object.keys(NAMES);
 const CHINA = ['#f7ecd6', '#f6b5ae', '#f8df8b', '#a9dcb0', '#afcff5', '#f8c38d', '#d3bdee', '#9fe0dc'];
 
@@ -19,12 +19,13 @@ try {
   // the prototype kept its few numbers directly in the save
   if (old.won && !old.stats) {
     old.stats = blankStats();
-    for (const l of LEVEL_IDS) Object.assign(old.stats[l], { played: old.won[l], won: old.won[l], best: old.best?.[l] ?? null });
-    old.stats.cups = LEVEL_IDS.reduce((sum, l) => sum + old.won[l], 0);
+    for (const l of LEVEL_IDS) Object.assign(old.stats[l], { played: old.won[l] || 0, won: old.won[l] || 0, best: old.best?.[l] ?? null });
+    old.stats.cups = LEVEL_IDS.reduce((sum, l) => sum + (old.won[l] || 0), 0);
     old.stats.shelf = old.shelf || [];
     if (old.daily) old.stats.daily = { last: old.daily, streak: 1, best: 1 };
   }
   for (const key of Object.keys(save)) if (key in old) save[key] = old[key];
+  save.stats = { ...blankStats(), ...save.stats }; // a level may be newer than the save
 } catch { /* start fresh */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
 
@@ -60,7 +61,7 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('close',
 
 // A pause puts the table away too (see the style sheet).
 function pause() {
-  if (busy || !game || $('game').hidden || document.querySelector('dialog[open]')) return;
+  if (busy || !game || game.guide || $('game').hidden || document.querySelector('dialog[open]')) return;
   $('pause').showModal();
   tick();
   store();
@@ -73,7 +74,7 @@ addEventListener('pagehide', () => { tick(); store(); });
 // and not on a second try, when some of the cups are known.
 const counts = (g) => !g.helped && !g.again;
 function showTime() {
-  if (!game || $('game').hidden) return;
+  if (!game || game.guide || $('game').hidden) return;
   const { best } = save.stats[game.table.level];
   $('time').textContent = short(game.ms + (since ? Date.now() - since : 0));
   $('best').textContent = !counts(game) ? 'uden for rekord' : best === null ? '' : `rekord ${short(best)}`;
@@ -83,6 +84,7 @@ setInterval(showTime, 500);
 // ---------- front page ----------
 
 function home() {
+  leaveGuide();
   tick();
   store();
   $('game').hidden = true;
@@ -91,7 +93,8 @@ function home() {
   $('resume').hidden = !game;
   if (game) $('resume').textContent = `Fortsæt: ${game.daily ? 'dagens bord' : NAMES[game.table.level]}`;
   const { stats } = save, done = stats.daily.last === today(), days = streak();
-  $('daily').textContent = done ? `Dagens bord har fået kaffe ✓${days > 1 ? ` ${days} dage i træk` : ''}` : 'Dagens bord';
+  $('dailyName').textContent = done ? 'Dagens bord har fået kaffe ✓' : 'Dagens bord';
+  $('dailyNote').textContent = done ? [stats.daily.ms && `Din tid: ${short(stats.daily.ms)}`, days > 1 && `${days} dage i træk`].filter(Boolean).join(' · ') || 'Der er et nyt i morgen' : 'Ét nyt bord hver dag, det samme for alle';
   $('daily').disabled = done;
   $('daily').hidden = !!game?.daily && !done;
   $('shelf').innerHTML = stats.shelf.slice(-10).map((i) => cupSvg('', `--china:${CHINA[i]}`)).join('');
@@ -118,6 +121,7 @@ $('ask').addEventListener('close', () => { if (!answered) { answered = true; $('
 const fresh = (table, daily, again = false) => ({ table, again, helped: false, marks: Array(table.n ** 2).fill(EMPTY), past: [], ms: 0, daily, lives: LIVES });
 
 function start(level, daily = false, number = 0) {
+  if (save.taught !== 2) return guide(() => start(level, daily, number), daily ? 'Spil dagens bord' : `Spil ${NAMES[level]}`);
   const go = async () => {
     const d = new Date();
     const seed = daily ? d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() : number || 1 + Math.floor(Math.random() * 1e6);
@@ -158,7 +162,7 @@ function play() {
   showTime();
   store();
   say('Der står én kop på hver dug, i hver række og i hver kolonne.');
-  if (save.taught !== 2) rules();
+  Music.play();
 }
 
 // ---------- the board ----------
@@ -170,6 +174,7 @@ function layBoard() {
   board.innerHTML = cloth.map((_, c) => `<button type="button" class="cell" data-c="${c}"></button>`).join('') + clothsSvg(n, cloth, save.weave);
 }
 
+const auto = () => save.auto || !!game?.guide;
 const cupsOnBoard = () => game.marks.flatMap((m, c) => (m === CUP ? [c] : []));
 const blockers = (c) => cupsOnBoard().filter((x) => clash(game.table, x, c));
 
@@ -179,7 +184,7 @@ function draw() {
   $('board').classList.toggle('dim', !!shown);
   marks.forEach((m, c) => {
     const el = $('board').children[c], blocked = blockers(c).length > 0;
-    const look = m === CUP ? 'cup' : m === SPILT ? 'spilt' : m === CROSS ? 'cross' : save.auto && blocked ? 'soft' : '';
+    const look = m === CUP ? 'cup' : m === SPILT ? 'spilt' : m === CROSS ? 'cross' : auto() && blocked ? 'soft' : '';
     if (el.dataset.look !== look) {
       el.dataset.look = look;
       el.innerHTML = look === 'cup' ? `${cupSvg()}<svg class="steam" aria-hidden="true"><use href="#steam"/></svg>` : look === 'spilt' ? spillSvg : look ? crossSvg(look === 'soft') : '';
@@ -240,7 +245,7 @@ let warned = false;
 function lookForHidden() {
   const { rows, cols, cloths } = units(game.table);
   const full = [...cloths, ...rows, ...cols].find((u) => u.cells.every((c) =>
-    game.marks[c] === CROSS || game.marks[c] === SPILT || (game.marks[c] === EMPTY && save.auto && blockers(c).length)));
+    game.marks[c] === CROSS || game.marks[c] === SPILT || (game.marks[c] === EMPTY && auto() && blockers(c).length)));
   if (full) say(`${big(nameOf(full))} mangler en kop, men alle felter er krydset af. Et af dine kryds skjuler koppen.`);
   else if (warned) say('');
   warned = !!full;
@@ -257,6 +262,7 @@ function changed() {
 // A tap looks for a cup. An empty cell costs a heart, so a cross protects its cell: tapping it
 // only takes the cross away. Where a found cup already rules a cell out, nothing is lost.
 function tap(c) {
+  if (game.guide) return guideTap(c);
   const { marks, table } = game, blocking = blockers(c);
   if (marks[c] === CUP || marks[c] === SPILT) return;
   if (save.auto && blocking.length && marks[c] === EMPTY) {
@@ -319,6 +325,7 @@ $('board').addEventListener('pointermove', (e) => {
   if (stroke?.id !== e.pointerId || !game) return;
   const c = cellAt(e);
   if (c === null || c === stroke.last) return;
+  if (game.guide) { for (const x of [stroke.moved ? c : stroke.first, c]) guideCross(x); stroke.moved = true; stroke.last = c; return; }
   const paint = (x) => {
     if (game.marks[x] !== (stroke.to === CROSS ? EMPTY : CROSS) || (stroke.to === CROSS && save.auto && blockers(x).length)) return;
     if (!stroke.kept) { remember(); stroke.kept = true; }
@@ -339,6 +346,7 @@ $('board').addEventListener('pointerup', (e) => {
   if (stroke?.id !== e.pointerId) return;
   const s = stroke;
   stroke = null;
+  if (game.guide) { if (!s.moved) tap(s.first); return; }
   if (s.moved) { store(); lookForHidden(); }
   else tap(s.first);
 });
@@ -435,6 +443,7 @@ function win() {
     d.streak = d.last === dayName(1) ? d.streak + 1 : 1;
     d.best = Math.max(d.best, d.streak);
     d.last = daily;
+    d.ms = ms;
   }
   save.game = game = null;
   store();
@@ -476,7 +485,95 @@ function rules() {
   tick();
   $('rules').scrollTop = 0;
 }
-$('rules').addEventListener('close', () => { save.taught = 2; store(); });
+
+// ---------- the practice table ----------
+
+// Few read rules, so the first table is played hand in hand: one thing at a time, and only the square
+// in question answers. The last cups the player finds alone. It is never saved and never counted.
+const PRACTICE = { n: 6, cloth: [...'000222000222000422504433114443111443'].map(Number), cups: [4, 7, 15, 18, 29, 32], level: 'guide' };
+const GUIDE = [
+  { goal: [18], text: (dug) => `Der står én kop på hver dug. ${big(dug(5))} har kun ét felt, så dér må koppen stå. Tryk på feltet, og skænk.` },
+  { read: true, text: () => 'Sådan! Der er kun én kop i hver række og kolonne, og kopper rører aldrig hinanden. Felterne, der ikke kan bruges mere, bliver krydset af.' },
+  { goal: [33, 34, 35], cross: true, from: 1, text: (dug) => `${big(dug(1))} har kun plads i nederste række. Så kan der ikke stå andre kopper dér. Stryg hen over de tre felter, og kryds dem af.` },
+  { goal: [29], from: 3, text: (dug) => `Nu har ${dug(3)} kun ét felt tilbage. Tryk på det.` },
+  { free: true, text: () => 'Resten kan du selv. Find en dug, række eller kolonne med kun ét felt tilbage.' },
+];
+let stepNo = 0, after = null, afterText = '';
+
+function guide(then, label) {
+  if (busy) return;
+  after = then;
+  afterText = label;
+  game = { ...fresh(PRACTICE, ''), guide: true };
+  crossing = false;
+  shown = null;
+  $('home').hidden = true;
+  $('game').hidden = false;
+  $('game').classList.add('guide');
+  $('title').textContent = 'Øvebord';
+  layBoard();
+  guideStep(0);
+}
+
+function leaveGuide() {
+  $('game').classList.remove('guide');
+  if (!game?.guide) return;
+  game = save.game;
+  shown = null;
+}
+
+function guideStep(i) {
+  stepNo = i;
+  const { goal, from, text, read } = GUIDE[i], cells = (k) => PRACTICE.cloth.flatMap((x, c) => (x === k && !blockers(c).length ? [c] : []));
+  shown = goal ? { cross: goal, from: from === undefined ? [] : [{ cells: cells(from) }] } : null;
+  draw();
+  say(text((k) => `den ${CLOTHS[k].name} dug`), read && 'Videre', () => guideStep(i + 1));
+}
+
+function guideCross(c) {
+  const { goal, cross } = GUIDE[stepNo];
+  if (!cross || !goal.includes(c) || game.marks[c] === CROSS) return;
+  game.marks[c] = CROSS;
+  Sound.play('cross');
+  draw();
+  if (goal.every((x) => game.marks[x] === CROSS)) guideStep(stepNo + 1);
+}
+
+function guideTap(c) {
+  const { goal, cross, free } = GUIDE[stepNo], { marks, table } = game;
+  if (busy || marks[c] === CUP || marks[c] === SPILT || (!goal && !free)) return;
+  if (cross && goal.includes(c)) return guideCross(c);
+  if (goal && !goal.includes(c)) return shake(goal);
+  if (free && (marks[c] === CROSS || blockers(c).length)) { Sound.play('no'); return shake(blockers(c)); }
+  const hit = table.cups.includes(c);
+  marks[c] = hit ? CUP : SPILT;
+  Sound.play(hit ? 'pour' : 'spill');
+  if (hit) Sound.play('cup');
+  pour(c, hit);
+  draw();
+  if (!hit) return say('Ved siden af! I et rigtigt spil koster det et af dine tre hjerter. Se efter et sted, hvor der kun er ét felt tilbage.');
+  if (!free) return guideStep(stepNo + 1);
+  const left = table.n - cupsOnBoard().length;
+  if (left) return say(`Flot! ${left === 1 ? 'Der mangler én kop' : `Der mangler ${left} kopper`}. Hvor er der nu kun ét felt tilbage?`);
+  busy = true;
+  say('Der er kaffe til alle!');
+  table.cups.forEach((x, i) => $('board').children[x].style.setProperty('--d', `${i * 0.13}s`));
+  $('board').classList.add('party');
+  Sound.play('won');
+  setTimeout(() => {
+    busy = false;
+    const go = after;
+    taught();
+    ask('Så kan du spillet!', 'Går du i stå, forklarer Tip det næste skridt. Knappen Kryds er god til felter, hvor der ikke kan stå en kop.', afterText, () => { leaveGuide(); go(); }, 'Til forsiden', home);
+  }, 1900);
+}
+
+const taught = () => { save.taught = 2; store(); };
+$('skip').onclick = () => { if (busy) return; const go = after; taught(); leaveGuide(); go(); };
+$('practise').onclick = () => {
+  $('rules').close();
+  guide(() => (save.game ? play() : start('easy')), save.game ? 'Fortsæt dit bord' : 'Spil Let');
+};
 
 // ---------- menu ----------
 
@@ -546,8 +643,9 @@ $('undo').onclick = () => {
 $('mark').onclick = () => { if (busy) return; crossing = !crossing; if (game) draw(); };
 
 // Sound may only start from a tap, and the music rests while the game is out of sight.
-document.addEventListener('pointerdown', () => { Sound.unlock(); Music.play(); }, { capture: true });
-document.addEventListener('visibilitychange', () => (document.hidden ? Music.pause() : Music.play()));
+// It begins with the first table, not with the first touch, and softly.
+document.addEventListener('pointerdown', () => { Sound.unlock(); if (visited) Music.play(); }, { capture: true });
+document.addEventListener('visibilitychange', () => (document.hidden ? Music.pause() : visited && Music.play()));
 Music.enabled = save.music;
 Sound.on = save.sound;
 home();

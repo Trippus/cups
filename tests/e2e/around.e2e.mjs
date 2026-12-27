@@ -13,17 +13,47 @@ const run = (js) => g.page.eval(DOM + js);
 const start = async (level) => { await run(`$('[data-level=${level}]').click(); await wait(100); for (let i = 0; i < 100 && !game(); i++) await wait(50); await wait(100);`); };
 const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
-test('the front page opens, and the first table shows the rules', async () => {
+test('the front page opens, and the first table is the practice table, played hand in hand', async () => {
   await g.fresh();
   assert.equal(await run("return !$('#home').hidden && $('#resume').hidden"), true);
-  await start('easy');
-  assert.equal(await run("return $('#rules').open"), true);
-  await run("$('#rules [data-close]').click(); await wait(100); $('#back').click();");
-  await start('easy');
-  assert.equal(await run("return $('#rules').open"), false, 'only once');
+  await run("$('[data-level=medium]').click(); await wait(200)");
+  const said = () => run("return $('#sayText').textContent");
+  const cup = () => run("return $('#found').textContent");
+  assert.equal(await run("return $('#title').textContent"), 'Øvebord');
+  assert.equal(await run('return game()'), null, 'it is never saved');
+  await g.tap(0);
+  assert.equal(await cup(), '0 af 6', 'only the square in question answers');
+  await g.tap(18);
+  assert.match(await said(), /^Sådan!/);
+  await run("$('#sayDo').click()");
+  await g.stroke([33, 34, 35]);
+  assert.match(await said(), /^Nu har den/);
+  await g.tap(29);
+  assert.match(await said(), /^Resten kan du selv/);
+  await g.tap(9);
+  assert.match(await said(), /^Ved siden af/);
+  for (const c of [15, 4, 7]) await g.tap(c);
+  assert.match(await said(), /mangler én kop/);
+  await g.tap(32);
+  await sleep(2100);
+  assert.equal(await run("return $('#askYes').textContent"), 'Spil Mellem');
+  await run("$('#askYes').click(); for (let i = 0; i < 60 && !game(); i++) await wait(50)");
+  assert.deepEqual(await run("return [game().table.level, A.state.stats.cups, getComputedStyle($('nav')).display]"), ['medium', 0, 'grid']);
 });
 
-for (const [level, n] of [['easy', 6], ['medium', 8], ['hard', 9]]) test(`${level} lays a table of ${n} by ${n}`, async () => {
+test('the practice table can be skipped, left, and found again under the rules', async () => {
+  await g.fresh();
+  await run("$('[data-level=easy]').click(); await wait(100); $('#back').click()");
+  assert.equal(await run("return $('#home').hidden"), false);
+  await run("$('[data-level=easy]').click(); await wait(100); $('#skip').click(); for (let i = 0; i < 60 && !game(); i++) await wait(50)");
+  const seed = await run('return game().table.seed');
+  await run("A.tap(game().table.cups[0]); $('#menuGame').click(); $('#howMenu').click(); $('#practise').click(); await wait(100)");
+  assert.equal(await run("return $('#title').textContent"), 'Øvebord');
+  await run("$('#skip').click(); await wait(100)");
+  assert.deepEqual(await run("return [game().table.seed, $('#found').textContent, $('#title').textContent]"), [seed, '1 af 6', 'Let'], 'the table in play is untouched');
+});
+
+for (const [level, n] of [['easy', 6], ['medium', 8], ['hard', 9], ['extra', 9]]) test(`${level} lays a table of ${n} by ${n}`, async () => {
   await g.fresh(TAUGHT);
   await start(level);
   assert.deepEqual(await run("return [game().table.level, document.querySelectorAll('#board .cell').length]"), [level, n * n]);
@@ -58,9 +88,10 @@ test('the daily table comes from the date, is marked done and keeps the streak',
   const d = new Date();
   assert.equal(await run('return game().table.seed'), d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
   await run("for (const c of [...game().table.cups]) A.tap(c); await wait(2700); $('#toHome').click();");
-  assert.deepEqual(await run('return A.state.stats.daily'), { last: day(), streak: 5, best: 5 });
-  assert.match(await run("return $('#daily').textContent"), /kaffe ✓ 5 dage/);
+  assert.deepEqual(await run('const { ms, ...rest } = A.state.stats.daily; return rest'), { last: day(), streak: 5, best: 5 });
+  assert.match(await run("return $('#daily').textContent"), /kaffe ✓Din tid: \d+:\d\d · 5 dage i træk/);
   assert.equal(await run("return $('#daily').disabled"), true);
+  assert.equal(await run("return getComputedStyle($('#daily')).backgroundColor"), 'rgba(0, 0, 0, 0)', 'it no longer looks like a button');
 });
 
 test('settings are remembered, and Autokryds changes the table at once', async () => {
@@ -87,14 +118,19 @@ test('patterned cloths are a choice, and keep what is on the table', async () =>
   assert.equal(await run('return A.state.weave'), true);
 });
 
-test('the music starts after a tap and stops from the menu', async () => {
+test('the music waits for the first table, and stops from the menu', async () => {
   await g.fresh(TAUGHT);
   assert.equal(await run('return A.Music.playing'), false);
   await g.mouse('mousePressed', { x: 5, y: 300 });
   await g.mouse('mouseReleased', { x: 5, y: 300 });
   await sleep(300);
+  assert.equal(await run('return A.Music.playing'), false, 'a touch on the front page starts nothing');
+  const easy = await run("const b = $('[data-level=easy]').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }");
+  await g.mouse('mousePressed', easy);
+  await g.mouse('mouseReleased', easy);
+  await sleep(800);
   assert.equal(await run('return A.Music.playing'), true);
-  await run("$('#menuHome').click(); $('#music').click();");
+  await run("$('#menuGame').click(); $('#music').click();");
   assert.equal(await run('return A.Music.playing'), false);
 });
 
@@ -160,4 +196,12 @@ test('leaving the game for another app pauses it, once and only at a table', asy
   await g.fresh(TAUGHT, '?bord=5&niveau=easy');
   assert.equal(await away(true), true);
   assert.equal(await away(false), true);
+});
+
+test('a save from before the extra hard level still opens, and gets a row for it', async () => {
+  const s = { played: 3, won: 2, flawless: 1, best: 61000 };
+  await g.fresh({ ...TAUGHT, stats: { easy: s, medium: s, hard: s, cups: 6, shelf: [1], daily: { last: '', streak: 0, best: 0 } } });
+  await run("$('[data-level=extra]').click(); await wait(400)");
+  assert.deepEqual(await run('return [game().table.level, A.state.stats.extra.played, A.state.stats.easy.won]'), ['extra', 1, 2]);
+  assert.equal(await run("$('#menuGame').click(); return $('#stats').rows.length"), 5);
 });

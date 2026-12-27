@@ -18,6 +18,7 @@ const STATS = JSON.stringify({
     easy: { played: 14, won: 14, flawless: 11, best: 48000 },
     medium: { played: 22, won: 19, flawless: 9, best: 171000 },
     hard: { played: 9, won: 6, flawless: 2, best: 402000 },
+    extra: { played: 3, won: 2, flawless: 0, best: 903000 },
     cups: 39, shelf: [1, 4, 0, 3, 5, 2, 7, 1, 6, 3], daily: { last: '', streak: 0, best: 11 },
   },
 });
